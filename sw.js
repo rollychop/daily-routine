@@ -29,7 +29,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return; // saving to restful-api.dev goes straight to the network
+  if (url.origin !== location.origin) return; // other sites go straight to the network
   e.respondWith((async () => {
     const c = await caches.open(SHELL);
     const hit = await c.match(req, { ignoreSearch: true });

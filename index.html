@@ -462,7 +462,7 @@ const kept=(k,r)=>k<T&&r.n?{dn:r.dn,n:r.n,rd:r.rd,rn:r.rn,pg:r.pg!=null?r.pg:liv
 function score(k){const r=days[k];if(!r||!hasAny(r))return null;const t=kept(k,r);return t.dn/t.n}
 function prot(k){const r=days[k];return r?kept(k,r).pg:0}
 function markDirty(k){dirty.add(k);ls.set('dr-dirty',[...dirty])}
-function edit(k,fn){const o=rec(k),r=clone(o);fn(r);const l=live(k,r);
+function edit(k,fn){if(!ready)return;const o=rec(k),r=clone(o);fn(r);const l=live(k,r);
 if(k<T&&o.n&&o.rn!=null){const bl=JSON.stringify(r.blocks)!==JSON.stringify(o.blocks),ml=JSON.stringify(r.meals)!==JSON.stringify(o.meals)||r.extra!==o.extra;const rd=bl?l.rd:o.rd,rn=bl?l.rn:o.rn;Object.assign(r,{rd,rn,n:rn+4,dn:rd+r.meals.reduce((a,b)=>a+b,0),pg:ml||o.pg==null?l.pg:o.pg})}else Object.assign(r,l);r.updated=Math.max(Date.now(),(r.updated||0)+1);days[k]=r;persist([k]);markDirty(k);schedule();render()}
 function merge(k,r){const c=clean(k,r);if(!c)return false;const o=days[k];if(o&&(o.updated||0)>=c.updated)return false;days[k]=c;return true}
 function mergeS(r){const c=cleanS(r);if(!c||c.updated<=S.updated)return false;S=c;ls.set('dr-settings',S);saveS();if(typeof T!=='undefined')tick(true);return true}
@@ -624,32 +624,37 @@ let mode='local',db=null,uid=null,col=null,dirty=new Set(ls.get('dr-dirty',[])),
 const inClaude=!!(window.claude&&typeof window.claude.use==='function');
 /* the app's own database: one record per day, plus a copy of your plan */
 const IDB={p:null,
-open(){return this.p||(this.p=new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('IndexedDB is not available'));const q=indexedDB.open('daily-routine',1);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('days'))d.createObjectStore('days');if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta')};q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>d.close();res(d)};q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('The app database is busy in another tab'))}).catch(e=>{this.p=null;throw e}))},
-async run(st,mode,fn){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction(st,mode),out=fn(t.objectStore(st));t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error||new Error('Saving failed'))})},
+open(){return this.p||(this.p=new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('IndexedDB is not available'));const to=setTimeout(()=>rej(new Error('The app database did not open')),4000);const q=indexedDB.open('daily-routine',1);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('days'))d.createObjectStore('days');if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta')};q.onsuccess=()=>{clearTimeout(to);const d=q.result;d.onversionchange=()=>{d.close();this.p=null};d.onclose=()=>{this.p=null};res(d)};q.onerror=()=>{clearTimeout(to);rej(q.error)};q.onblocked=()=>{clearTimeout(to);rej(new Error('The app database is busy in another tab'))}}).catch(e=>{this.p=null;throw e}))},
+async run(st,mode,fn,again){const d=await this.open();let t;try{t=d.transaction(st,mode)}catch(e){this.p=null;if(!again)return this.run(st,mode,fn,true);throw e}return new Promise((res,rej)=>{const out=fn(t.objectStore(st));t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error||new Error('Saving failed'))})},
 async days(){const out={};await this.run('days','readonly',s=>{s.openCursor().onsuccess=e=>{const c=e.target.result;if(c){out[c.key]=c.value;c.continue()}}});return out},
 async get(keys){const out={};await this.run('days','readonly',s=>{for(const k of keys)s.get(k).onsuccess=e=>{if(e.target.result)out[k]=e.target.result}});return out},
 put(map){return this.run('days','readwrite',s=>{for(const k in map)map[k]?s.put(map[k],k):s.delete(k)})},
 meta(k,v){return v===undefined?this.run('meta','readonly',s=>{const r=s.get(k);return r}).then(r=>r.result):this.run('meta','readwrite',s=>{s.put(v,k)})}};
 const bc='BroadcastChannel' in window?new BroadcastChannel('dr-days'):null;
-let saveWarned=false;
-const saveFail=()=>{if(!saveWarned){saveWarned=true;toast('Couldn’t save on this device. Download a backup in Settings.')}};
-/* write the changed days (all of them when no list is given) */
-function persist(keys){const ks=keys||Object.keys(days);
-if(idbOK){const map={};for(const k of ks)map[k]=days[k]||null;IDB.put(map).then(()=>{bc&&bc.postMessage(ks)}).catch(saveFail)}
-else if(!ls.set('dr-days-v1',days))saveFail()}
+let saveWarned=false,saveErr=false,writing=false,retryT=null,ready=false,dbLost=false;const pend=new Set();
+/* write the changed days (all of them when no list is given); days that fail stay pending and are retried */
+function persist(keys){for(const k of keys||Object.keys(days))pend.add(k);if(idbOK)writePend();else if(!ls.set('dr-days-v1',days))saveFail()}
+function writePend(){if(writing||!pend.size)return;writing=true;const ks=[...pend],map={};for(const k of ks)map[k]=days[k]||null;
+IDB.put(map).then(()=>{for(const k of ks)if(map[k]===(days[k]||null))pend.delete(k);writing=false;if(saveErr){saveErr=false;idle()}bc&&bc.postMessage(ks);writePend()})
+.catch(()=>{writing=false;saveErr=true;idle();/* keep a rescue copy in browser storage; the next start moves it into the database */const r=ls.get('dr-days-v1',{})||{};for(const k of ks)if(days[k])r[k]=days[k];ls.set('dr-days-v1',r);if(!saveWarned){saveWarned=true;toast('Couldn’t save to the app database. Trying again.')}clearTimeout(retryT);retryT=setTimeout(writePend,5000)})}
+const saveFail=()=>{saveErr=true;idle();if(!saveWarned){saveWarned=true;toast('Couldn’t save on this device. Download a backup in Settings.')}};
 async function loadData(){
-const old=ls.get('dr-days-v1',null);
-try{const d=await IDB.days();idbOK=true;
+const old=ls.get('dr-days-v1',null);let d;
+try{d=await IDB.days();idbOK=true}catch(e){idbOK=false}
+if(!idbOK){if(ls.get('dr-idb',0)&&!inClaude){dbLost=true;return}days=old||{};for(const k in days){const c=clean(k,days[k]);if(c)days[k]=c;else delete days[k]}ready=true;return}
 /* move days kept by earlier versions (browser storage) into the database, then clear the old copy */
 if(old&&typeof old==='object'){const mv={};for(const k in old){const c=clean(k,old[k]);if(c&&(!d[k]||(d[k].updated||0)<c.updated)){mv[k]=c;d[k]=c}}
-if(Object.keys(mv).length)await IDB.put(mv);const back=await IDB.get(Object.keys(old));if(Object.keys(old).every(k=>back[k]||!clean(k,old[k])))localStorage.removeItem('dr-days-v1')}
-days=d;
-const ms=await IDB.meta('settings').catch(()=>null);if(ms&&(!ls.get('dr-settings',null)||(ms.updated||0)>S.updated)){const c=cleanS(ms);if(c){S=c;ls.set('dr-settings',S)}}
-}catch(e){idbOK=false;days=old||{}}
-for(const k in days){const c=clean(k,days[k]);if(c)days[k]=c;else delete days[k]}
+try{if(Object.keys(mv).length)await IDB.put(mv);const back=await IDB.get(Object.keys(old));if(Object.keys(old).every(k=>back[k]||!clean(k,old[k])))localStorage.removeItem('dr-days-v1')}catch(e){for(const k in mv)pend.add(k)}}
+for(const k in d){const c=clean(k,d[k]);if(c)d[k]=c;else delete d[k]}
+days=d;ls.set('dr-idb',1);ready=true;writePend();
+try{const ms=await IDB.meta('settings');if(ms&&(!ls.get('dr-settings',null)||(ms.updated||0)>S.updated)){const c=cleanS(ms);if(c){S=c;ls.set('dr-settings',S);tick(true)}}}catch(e){}
 }
+/* pick up changes another tab or the installed app saved while this one was asleep */
+async function refreshFromDb(){if(!idbOK||!ready)return;try{const d=await IDB.days();let ch=false;for(const k in d)if(merge(k,d[k]))ch=true;if(ch)render();writePend()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshFromDb()});
+addEventListener('pageshow',e=>{if(e.persisted)refreshFromDb()});
 const saveS=()=>{if(idbOK)IDB.meta('settings',S).catch(()=>{})};
-if(bc)bc.onmessage=async e=>{if(!idbOK||!Array.isArray(e.data))return;try{const got=await IDB.get(e.data);let ch=false;for(const k of e.data){if(got[k]){if(merge(k,got[k]))ch=true}else if(days[k]&&!got[k]){delete days[k];ch=true}}if(ch)render()}catch(x){}};
+if(bc)bc.onmessage=async e=>{if(!idbOK||!ready||!Array.isArray(e.data))return;try{const got=await IDB.get(e.data);let ch=false;const mine=[];for(const k of e.data){if(got[k]){if(merge(k,got[k]))ch=true;else if((days[k].updated||0)>(got[k].updated||0))mine.push(k)}else if(days[k]){delete days[k];ch=true}}if(ch)render();if(mine.length)persist(mine)}catch(x){}};
 function status(t,c,lab){$('stxt').textContent=t;$('sdot').style.background=c;$('sync').setAttribute('aria-label',(lab||t)+'. Open settings')}
 function showMode(){
 const l={claude:['Saved to your Claude account','Every day is stored under your account, so it is the same on your phone and laptop.'],local:['Saved on this device',idbOK?'Your days are kept in this app’s own database on this phone or computer, and work offline. Download a backup now and then; restore it to move to another device.':'This browser blocked the app’s database, so days are kept in simpler browser storage. Download a backup now and then.']}[mode];
@@ -659,7 +664,7 @@ if(inClaude){$('remind').hidden=true;$('dlb').hidden=true;$('csv').hidden=true;$
 }
 function idle(){
 if(mode==='claude'&&dirty.size){navigator.onLine===false?status('Offline','#f2b02a','Offline, saved on this device'):status('Waiting','#f2b02a','Waiting to save');return}
-status('Saved','#4cc17c',mode==='claude'?'Saved to your Claude account':'Saved on this device');
+if(saveErr){status('Not saved','#ff6a4f','Not saved yet, trying again');return}if(dbLost){status('Can’t open','#ff6a4f','Your saved days could not be opened');return}status('Saved','#4cc17c',mode==='claude'?'Saved to your Claude account':'Saved on this device');
 }
 function schedule(){if(mode!=='claude'||navigator.onLine===false){idle();return}status('Saving…','#b9aa94');clearTimeout(timer);timer=setTimeout(flush,900)}
 async function flush(){
@@ -673,12 +678,13 @@ addEventListener('offline',()=>{clearTimeout(timer);idle()});
 /* restful-api.dev is no longer used: bring in any days saved there once, then forget the key */
 const forgetRest=()=>['dr-rest','dr-rest-ids','dr-rest-q','dr-rest-col'].forEach(x=>{try{localStorage.removeItem(x)}catch(e){}});
 $('rpull').onclick=async()=>{const c=ls.get('dr-rest',null);if(!c||!c.key){showMode();return}$('rpull').disabled=true;$('rmsg').textContent='Bringing in your days…';
-try{const res=await fetch('https://api.restful-api.dev/collections/'+encodeURIComponent(c.col||'daily-routine')+'/objects',{headers:{'x-api-key':c.key}});if(!res.ok)throw new Error(res.status===401||res.status===403?'restful-api.dev didn’t accept the saved key':'restful-api.dev answered '+res.status);
+const ac=new AbortController(),at=setTimeout(()=>ac.abort(),15000);
+try{const res=await fetch('https://api.restful-api.dev/collections/'+encodeURIComponent(c.col||'daily-routine')+'/objects',{headers:{'x-api-key':c.key},signal:ac.signal});if(!res.ok)throw new Error(res.status===401||res.status===403?'restful-api.dev didn’t accept the saved key':'restful-api.dev answered '+res.status);
 const j=await res.json(),list=Array.isArray(j)?j:j&&Array.isArray(j.objects)?j.objects:j&&Array.isArray(j.data)?j.data:[];const best={};
 for(const o of list){if(!o||typeof o.name!=='string'||!o.data)continue;const u=o.data.updated||0;if(!best[o.name]||u>(best[o.name].updated||0))best[o.name]=o.data}
 const ks=[];let sm=false;for(const k in best){if(k==='settings'){if(mergeS(best[k])){sm=true;markDirty('settings')}}else if(merge(k,best[k])){ks.push(k);markDirty(k)}}
 persist(ks);render();forgetRest();$('rmsg').textContent='Brought in '+plural(ks.length,'newer day')+(sm?' and your plan':'')+'. The key is removed from this device.';showMode()}
-catch(e){$('rmsg').textContent=(e.message||'Couldn’t reach restful-api.dev')+'. You can try again, or skip it.'}finally{$('rpull').disabled=false}};
+catch(e){$('rmsg').textContent=(e.name==='AbortError'?'restful-api.dev didn’t answer':e.message||'Couldn’t reach restful-api.dev')+'. You can try again, or skip it.'}finally{clearTimeout(at);$('rpull').disabled=false}};
 $('rskip').onclick=()=>{forgetRest();$('rmsg').textContent='';showMode();toast('The restful-api.dev key is removed from this device.')};
 /* Claude account */
 async function startClaude(){
@@ -700,7 +706,7 @@ if(ks.length||chS)render();if(chS)editRender(true);if(dirty.size)schedule();else
 }
 /* another tab changed the plan, or (without the database) the days */
 addEventListener('storage',e=>{
-if(e.key==='dr-days-v1'&&!idbOK){let o;try{o=JSON.parse(e.newValue||'{}')}catch(x){return}let ch=false;for(const k in o)if(merge(k,o[k]))ch=true;if(ch)render()}
+if(e.key==='dr-days-v1'&&e.newValue&&ready){let o;try{o=JSON.parse(e.newValue)}catch(x){return}const ch=[];for(const k in o)if(merge(k,o[k]))ch.push(k);if(ch.length){render();if(idbOK)persist(ch)}if(idbOK&&!saveErr)setTimeout(()=>{if(!pend.size)try{localStorage.removeItem('dr-days-v1')}catch(x){}},1500)}
 else if(e.key==='dr-settings'){try{if(mergeS(JSON.parse(e.newValue))){render();editRender(true)}}catch(x){}}
 else if(e.key==='dr-dirty'){try{dirty=new Set(JSON.parse(e.newValue||'[]'))}catch(x){}}});
 
@@ -805,7 +811,7 @@ $('inst').hidden=!can||later;
 $('insttx').textContent=ios?'In Safari, tap Share, then Add to Home Screen.':'Opens full screen and works offline.';
 $('instb').hidden=ios;
 $('instbox').hidden=!can;
-$('insthint').textContent=ios?'In Safari, tap Share, then Add to Home Screen. The installed app keeps its own copy of your days, so download a backup here first and restore it in the app, or turn on sync.':'Install it to open it from your home screen. It works offline and keeps the days you logged in this browser.';
+$('insthint').textContent=ios?'In Safari, tap Share, then Add to Home Screen. The installed app keeps its own copy of your days, so download a backup here first and restore it in the app.':'Install it to open it from your home screen. It works offline and keeps the days you logged in this browser.';
 $('instb2').hidden=!bip;
 }
 async function doInstall(){if(!bip)return;bip.prompt();const c=await bip.userChoice.catch(()=>null);bip=null;if(!c||c.outcome!=='accepted')ls.set('dr-inst-hide',Date.now()+14*864e5);showInstall()}
@@ -834,7 +840,7 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().ca
 if(history.state&&history.state.ov&&history.state.ov!=='plan')history.replaceState(null,'');
 if(location.hash==='#plan'&&!(history.state&&history.state.ov==='plan')){history.replaceState(null,'','#day');history.pushState({ov:'plan'},'','#plan')}
 applyTheme();go(['#cal','#plan'].includes(location.hash)?location.hash.slice(1):'day');showInstall();showUpd();
-loadData().then(()=>{render();showMode();idle();if(inClaude)startClaude();if(new URLSearchParams(location.search).get('open')==='settings'||(!inClaude&&(ls.get('dr-rest',null)||{}).key&&!sessionStorage.getItem('dr-oldsync-shown')&&(sessionStorage.setItem('dr-oldsync-shown','1'),1)))openSheet('sheet')});
+loadData().catch(()=>{ready=true}).then(()=>{if(dbLost){idle();toast('Your saved days couldn’t be opened. Close other tabs of this app, then reload.','Reload',()=>location.reload(),600000);return}render();showMode();idle();if(inClaude)startClaude();if(new URLSearchParams(location.search).get('open')==='settings'||(!inClaude&&(ls.get('dr-rest',null)||{}).key&&!sessionStorage.getItem('dr-oldsync-shown')&&(sessionStorage.setItem('dr-oldsync-shown','1'),1)))openSheet('sheet')});
 /* a gentle backup nudge every two weeks when days live only on this device */
 setTimeout(()=>{if(mode!=='local'||inClaude||Object.keys(days).length<5)return;const lb=ls.get('dr-lastbk',0),ln=ls.get('dr-nudge',0);if(Date.now()-lb>14*864e5&&Date.now()-ln>14*864e5){ls.set('dr-nudge',Date.now());toast('Your days live only on this device.','Back up',()=>$('dlb').click(),9000)}},4000);
 const nowSig=()=>{const n=now.getHours()*60+now.getMinutes(),b=plan(T).find(x=>inBlock(x,n)&&(m(x.to)>m(x.from)||n>=m(x.from)||n<DS()));return T+(b?b.id:'')};
