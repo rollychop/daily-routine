@@ -6,8 +6,9 @@ import AxeBuilder from '@axe-core/playwright';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
@@ -29,7 +30,7 @@ const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, has
 
 function watch(page, errors) {
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
-  page.on('console', m => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)/.test(m.text())) errors.push('console: ' + m.text()); });
+  page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text() + ' ' + (m.location().url || '')); });
 }
 
 // ---------- 1. PWA: manifest, icons, service worker, offline ----------
@@ -46,22 +47,41 @@ function watch(page, errors) {
   }
   ok(man.icons.some(i => i.purpose === 'maskable' && i.sizes === '512x512'), 'maskable 512 icon');
   ok((await page.request.get(URL0 + 'icons/apple-touch-icon.png')).ok(), 'apple touch icon loads');
-  const swOk = await page.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; });
+  const swOk = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(r => !!r.active), new Promise(r => setTimeout(() => r(false), 15000))]));
   ok(swOk, 'service worker active');
   await page.reload(); // now controlled by the service worker
   ok(await page.evaluate(() => !!navigator.serviceWorker.controller), 'page controlled by service worker');
+  const missing = await page.evaluate(async () => {
+    const c = await caches.open('dr-shell-__BUILD__');
+    const files = ['./', 'index.html', 'plan.html', 'manifest.webmanifest', 'favicon.svg', 'fonts/schibsted-grotesk-latin.woff2', 'icons/icon-192.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
+    const out = []; for (const f of files) if (!(await c.match(f))) out.push(f); return out;
+  });
+  ok(missing.length === 0, 'offline cache holds every app file ' + missing.join(','));
 
   // tick the first block, then check it survives offline reload
   await page.locator('#rl .rb').first().click();
   ok(await page.locator('#rl .rb').first().getAttribute('data-v') === 'd', 'first block marked done');
+  // hold a block to mark it skipped
+  const b2 = page.locator('#rl .rb').nth(1); const bb = await b2.boundingBox();
+  await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up();
+  ok(await b2.getAttribute('data-v') === 's', 'holding a block marks it skipped');
+  // Android back closes the sheet, not the app
+  await page.locator('#tab-set').click(); await page.waitForTimeout(300);
+  await page.goBack(); await page.waitForTimeout(300);
+  ok(!(await page.locator('#sheet').evaluate(e => e.classList.contains('on'))) && page.url().startsWith(URL0), 'back button closes Settings');
   await ctx.setOffline(true);
-  await page.reload();
+  const resp = await page.reload();
+  ok(resp && resp.fromServiceWorker(), 'reload offline is answered by the service worker');
   ok(await page.locator('#rl .rb').count() >= 1, 'app opens offline');
   ok(await page.locator('#rl .rb').first().getAttribute('data-v') === 'd', 'ticked block still there offline');
   await page.locator('#tab-plan').click();
   const fr = page.frameLocator('#pfr');
-  await fr.locator('body').waitFor();
-  ok((await fr.locator('body').innerText()).length > 200, 'Plan tab opens offline');
+  await fr.locator('#tab-routine').waitFor({ timeout: 10000 });
+  ok((await fr.locator('#v-routine').innerText()).length > 100, 'Plan tab opens offline');
+  ok(!(await fr.locator('header.top').isVisible()), 'Plan tab hides its own header inside the app');
+  await page.goBack(); await page.waitForTimeout(300);
+  ok(!(await page.evaluate(() => document.body.classList.contains('plan'))), 'back button leaves the Plan tab');
+  await page.locator('#tab-plan').click();
   await page.locator('#pback').click();
   await ctx.setOffline(false);
   ok(errors.length === 0, 'no page errors: ' + errors.join(' | '));
@@ -73,6 +93,7 @@ function watch(page, errors) {
   const ctx = await browser.newContext({ ...phone, acceptDownloads: true });
   const page = await ctx.newPage();
   const errors = []; watch(page, errors);
+  await page.clock.setFixedTime(new Date('2026-12-16T09:00:00+05:30')); // a Wednesday
   await page.goto(URL0);
   await page.locator('#tab-set').click();
   await page.locator('#tp').fill('110'); await page.locator('#tp').blur();
@@ -82,9 +103,9 @@ function watch(page, errors) {
   await page.locator('#eadd').click();
   const nm = page.locator('#elist .eb').last().locator('[data-f=name]');
   await nm.fill('Read 20 pages'); await nm.blur();
-  await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
-  const day = await page.evaluate(() => new Date().getDay());
-  if (day >= 1 && day <= 5) ok(await page.locator('#rl .rb', { hasText: 'Read 20 pages' }).count() === 1, 'new block shows on the day');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  ok(await page.locator('#rl .rb', { hasText: 'Read 20 pages' }).count() === 1, 'new block shows on the day');
+  ok(await page.locator('#rl .tag').count() <= 1, 'only one block is marked Now');
   ok((await page.locator('#pt').innerText()).includes('of 110 g'), 'protein target used');
   await page.locator('#tab-set').click();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#dlb').click()]);
@@ -106,6 +127,7 @@ function watch(page, errors) {
 
 // ---------- 3. Screenshots with sample data (not anyone's real data) ----------
 const seed = () => {
+  if (window.top !== window) return;
   const key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const days = {}; let s = 7;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -138,7 +160,7 @@ async function shots(theme) {
     await page.screenshot({ path: 'shots/settings-light.png' });
     await page.locator('#edb').click(); await page.waitForTimeout(400);
     await page.screenshot({ path: 'shots/edit-light.png' });
-    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200); await page.keyboard.press('Escape'); await page.waitForTimeout(200);
     await page.locator('#tab-plan').click(); await page.waitForTimeout(800);
     await page.screenshot({ path: 'shots/plan-light.png' });
   }
@@ -157,6 +179,12 @@ await shots('light');
 await shots('dark');
 ok(fs.existsSync(path.join(root, 'shots/day-light.png')), 'screenshots written');
 
+if (process.env.PRINT_SHOTS) {
+  for (const f of fs.readdirSync('shots')) {
+    const b64 = fs.readFileSync(path.join('shots', f)).toString('base64');
+    for (let i = 0; i < b64.length; i += 50000) console.log(`SHOT ${f} ${i / 50000} ${b64.slice(i, i + 50000)}`);
+  }
+}
 await browser.close();
 server.close();
 console.log(failed ? `${failed} check(s) failed` : 'All checks passed');
