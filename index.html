@@ -522,7 +522,7 @@ function keepFocus(fn){const a=document.activeElement;let sel0=null;if(a&&a!==do
 /* header + week strip */
 function head(){
 const d=fromKey(sel),isT=sel===T,t=kept(sel,rec(sel));
-$('hk').textContent=isT?'Today is a '+(kind(sel)==='we'?'weekend':'weekday')+' day':(sel<T?'Looking back':'Planning ahead');
+$('hk').textContent=isT?(kind(sel)==='we'?'Today is a weekend day':'Today is a weekday'):(sel<T?'Looking back':'Planning ahead');
 $('hd').textContent=d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'});
 $('hn').textContent=t.dn+' of '+t.n;$('hbar').style.width=(t.dn/t.n*100).toFixed(1)+'%';
 const s=streak();$('hst').textContent=s?plural(s,'day')+' in a row':'';

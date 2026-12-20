@@ -276,21 +276,21 @@ const plans={
 wk:[
 ['6:00','6:30','move','Walk outside','Same start every day, office day too',['Shoes by the door the night before.','Sunlight early helps you wake up and sleep on time.','On rainy days, walk the stairs or do 15 minutes at home.']],
 ['6:30','7:00','cook','Breakfast','See today’s meal',['Eggs are already boiled from the batch.','Eat before you open the laptop.']],
-['7:00','10:00','apps','Your apps','Best focus time, phone in another room',['Pick one task the night before so you start at 7:00 sharp.','Two blocks of 85 minutes with a 10-minute break.','Once or twice a week, take this block to a coworking space if one is open early.']],
+['7:00','10:00','apps','Work on your apps','Best focus time, phone in another room',['Pick one task the night before so you start at 7:00 sharp.','Two blocks of 85 minutes with a 10-minute break.','Once or twice a week, take this block to a coworking space if one is open early.']],
 ['10:00','11:30','cook','Cook lunch, pack dinner','One cooking slot covers both meals',['Start with what takes longest: dal or rice in the cooker.','Use the Sunday masala base.','Pack half for dinner before you eat.']],
-['11:30','12:30','rest','Lunch, rest, get ready','',['Eat away from the desk.','Ten minutes lying down, not scrolling.']],
+['11:30','12:30','rest','Lunch and rest','',['Eat away from the desk.','Ten minutes lying down, not scrolling.']],
 ['12:30','21:00','job','Work shift','Snack around 5, and a 10-minute walk',['Keep roasted chana or peanuts at the desk for the 5 pm snack.','Take a 10-minute walk in one break.','Office day: keep the 6:00 walk and shorten the app block for travel.']],
-['21:00','23:00','rest','Light dinner, wind down','No coding after work',['Reheat the packed dinner.','Pick tomorrow morning’s app task, then close the laptop.','Screens off around 22:30.']],
-['23:00','6:00','sleep','Sleep','7 hours',['Same bedtime on weekends too.','Phone charging outside the bed.']]],
+['21:00','23:00','rest','Dinner, wind down, screens off','No coding after work',['Reheat the packed dinner.','Pick tomorrow morning’s app task, then close the laptop.','Screens off around 22:30.']],
+['23:00','6:00','sleep','In bed by 23:00','7 hours',['Same bedtime on weekends too.','Phone charging outside the bed.']]],
 we:[
 ['6:00','7:00','move','Long walk or run','Keep the same wake time',['A longer route or a park.','Good time for a call with family.']],
 ['7:00','7:45','cook','Breakfast','',['Paratha or chilla, a slower breakfast.']],
-['7:45','10:45','apps','Your apps, block 1','A cafe or coworking spot works well',['Bigger work fits here: a new screen, a release, store listing.']],
+['7:45','10:45','apps','Apps, block 1','A cafe or coworking spot works well',['Bigger work fits here: a new screen, a release, store listing.']],
 ['10:45','13:00','cook','Shop or batch-cook','Saturday shopping, Sunday batch-cook',['Saturday: the weekly list, about ₹1,300.','Sunday: pulses, masala base, boiled eggs, soak moong.']],
 ['13:00','14:00','rest','Lunch and rest','',['Chicken lunch on Sunday.']],
-['14:00','17:00','apps','Your apps, block 2','',['Finish what you started in the morning.','Write down the first task for Monday at 7:00.']],
-['17:00','23:00','free','Half day off','Outside, people, no app work',['Meet friends, go out, rest.','No app work, so Monday starts fresh.']],
-['23:00','6:00','sleep','Sleep','7 hours',['Same bedtime as weekdays.']]]};
+['14:00','17:00','apps','Apps, block 2','',['Finish what you started in the morning.','Write down the first task for Monday at 7:00.']],
+['17:00','23:00','free','Half day off, no app work','Outside, people, no app work',['Meet friends, go out, rest.','No app work, so Monday starts fresh.']],
+['23:00','6:00','sleep','In bed by 23:00','7 hours',['Same bedtime as weekdays.']]]};
 const R={
 bhurji:['3-egg bhurji and 2 roti',['3 eggs','1 onion','1 tomato','1 green chilli','turmeric','2 roti'],['Fry chopped onion and chilli in 1 tsp oil until soft.','Add tomato, turmeric and salt, cook 2 minutes.','Pour in the beaten eggs and stir on low heat until just set.','Eat with 2 roti.'],15,30,'Add 50 g crumbled paneer for about 9 g more protein.'],
 rajma:['Rajma chawal and curd',['60 g dry rajma','masala base','1 plate rice','1 bowl curd'],['Use Sunday’s cooked rajma, or soak overnight and pressure-cook 6 to 7 whistles.','Add 2 spoons of masala base and simmer 10 minutes, mashing a few beans.','Serve with rice and curd.'],20,30,'Kabuli chana works the same way.'],
@@ -362,7 +362,7 @@ let eaten=store.get(dkey(),[]);
 /* header */
 function head(){
 $('hday').textContent=days[dIdx()];
-$('hdate').textContent=now.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+$('hdate').textContent=now.toLocaleDateString('en-IN',{day:'numeric',month:'long'});
 $('hpill').textContent=isWe()?'Weekend':'Weekday';$('hpill2').hidden=!week[dIdx()][0];
 }
 
@@ -480,9 +480,9 @@ function blockSheet(pk,i){
 cur={t:'b',pk,i};
 const x=plans[pk][i],live=(pk==='we')===isWe()&&inBlock(x);
 const html=`<div class="stats"><div><b>${hm(x[0])}</b><span>starts</span></div><div><b>${hm(x[1])}</b><span>ends</span></div><div><b>${hrs(dur(x))}</b><span>${live?hrs(dur(x)-elapsed(x))+' left':'long'}</span></div></div>
-<p class="note"><span class="dot" style="display:inline-block;margin-right:8px;background:${C[x[2]]}"></span><b style="color:var(--ink)">${CN[x[2]]}</b>${x[4]?'<br>'+x[4]:''}</p>
+<p class="note"><span class="dot" style="display:inline-block;margin-right:8px;background:${C[x[2]]}"></span>${CN[x[2]]===x[3]?'':`<b style="color:var(--ink)">${CN[x[2]]}</b>`}${x[4]?(CN[x[2]]===x[3]?'':'<br>')+x[4]:''}</p>
 ${x[5].length?`<h3>How to make it work</h3><ol class="steps">${x[5].map(t=>`<li><span>${t}</span></li>`).join('')}</ol>`:''}
-${x[2]==='cook'||x[2]==='rest'&&/dinner|Lunch/.test(x[3])?`<button class="btn pri" type="button" id="seem" style="width:100%">See today’s meals</button>`:''}`;
+${x[2]==='cook'||x[2]==='rest'&&/dinner|lunch/i.test(x[3])?`<button class="btn pri" type="button" id="seem" style="width:100%">See today’s meals</button>`:''}`;
 open(html,pk==='wk'?'Weekday':'Weekend',x[3]);if(live)$('skind').insertAdjacentHTML('beforeend','<span class="badge">Happening now</span>');
 const b=$('seem');if(b)b.onclick=()=>{close();if(document.documentElement.classList.contains('framed')){sel=dIdx();meals();location.replace('#meals')}else location.hash='today'};
 }
