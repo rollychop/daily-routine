@@ -352,9 +352,11 @@ body.plan .toast:not(#upd){bottom:calc(16px + var(--sb))}
 </div>
 <p class="msg" id="tmsg" role="status"></p>
 
+<div id="remind">
 <h3>Reminders</h3>
 <p class="sm mut">Add your routine to your phone's calendar as repeating events with a 5-minute alert. Your calendar app sends the reminders.</p>
 <div class="btns"><button class="btn" type="button" id="ics">Add routine to my calendar</button></div>
+</div>
 
 <h3>Look</h3>
 <div class="seg c3" id="thm" role="group" aria-label="Theme"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></div>
@@ -634,7 +636,7 @@ function showMode(){
 const q=quota();
 const l={claude:['Saved to your Claude account','Every day is stored under your account, so it is the same on your phone and laptop.'],rest:['Synced with restful-api.dev','Folder “'+cfg.col+'”. '+q.n+' of about 100 saves used today.'],local:['Saved on this device only',inClaude?'Sign in to Claude to keep your days across devices.':'Download a backup now and then, or sync with restful-api.dev below to use more than one device.']}[mode];
 $('smode').innerHTML=`<b>${esc(l[0])}</b>${esc(l[1])}${err?'<br><span style="color:var(--acc)">'+esc(err)+'</span>':''}`;
-if(inClaude){$('restbox').hidden=true}
+if(inClaude){$('restbox').hidden=true;$('remind').hidden=true;$('dlb').hidden=true;$('csv').hidden=true;$('bkx').textContent='Pages inside Claude can’t download files, so use Copy all days to keep a copy. The installed app can download backups.'}
 }
 function idle(){
 if(dirty.size&&mode!=='local'){navigator.onLine===false?status('Offline','#f2b02a','Offline, saved on this device'):status('Waiting','#f2b02a','Waiting to save');return}
@@ -795,7 +797,7 @@ try{download('daily-routine.ics',L.map(fold).join('\r\n'),'text/calendar');toast
 /* ---------- backup ---------- */
 function backupObj(){return{app:'daily-routine',version:2,exported:new Date().toISOString(),settings:S,days}}
 function download(name,text,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=name;a.hidden=true;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
-function showBackup(){const t=ls.get('dr-lastbk',0);$('bkx').textContent=t?'Last backup: '+(Date.now()-t<864e5?'today':plural(Math.floor((Date.now()-t)/864e5),'day')+' ago')+'.':'Keep a copy of every day and your plan. No backup yet on this device.'}
+function showBackup(){if(inClaude)return;const t=ls.get('dr-lastbk',0);$('bkx').textContent=t?'Last backup: '+(Date.now()-t<864e5?'today':plural(Math.floor((Date.now()-t)/864e5),'day')+' ago')+'.':'Keep a copy of every day and your plan. No backup yet on this device.'}
 $('dlb').onclick=()=>{try{download('daily-routine-'+T+'.json',JSON.stringify(backupObj(),null,1),'application/json');$('cmsg').textContent='Backup downloaded: '+plural(Object.keys(days).length,'day')+' and your plan.';ls.set('dr-lastbk',Date.now());showBackup()}catch(e){$('cmsg').textContent='Download was blocked here. Use Copy all days instead.'}};
 function parseBackup(txt){let j;try{j=JSON.parse(txt)}catch(e){return null}if(!j||typeof j!=='object')return null;return{days:j.app==='daily-routine'&&j.days?j.days:j,settings:j.app==='daily-routine'?j.settings:null}}
 function importText(txt,replace){const b=parseBackup(txt);if(!b)return'That isn’t a backup file I can read.';
