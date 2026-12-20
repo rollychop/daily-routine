@@ -25,13 +25,16 @@ GAP = 9
 SS = 4
 
 
-def mark(d, size, scale):
+def mark(d, size, scale, small=False):
     c = size / 2
     r = size * scale / 2
     w = r * 0.30
     box = (c - r - w / 2, c - r - w / 2, c + r + w / 2, c + r + w / 2)
     a = -90 + GAP / 2
     for deg, col in SEGS:
+        if small and col == DIM:  # too faint to read at favicon size
+            a += deg
+            continue
         d.arc(box, a + GAP / 2, a + deg - GAP / 2, fill=col, width=int(w))
         a += deg
     cw = r * 0.27
@@ -72,7 +75,7 @@ def render(size, kind):
             lines = Image.new("RGBA", (big, big), (0, 0, 0, 0))
             grid(ImageDraw.Draw(lines), m, m, big - m, big - m, big)
             img.paste(lines, (0, 0), Image.composite(lines, Image.new("RGBA", (big, big)), mask).split()[3])
-        mark(d, big, 0.62 if size > 64 else 0.70)
+        mark(d, big, 0.62 if size > 64 else 0.70, small=size <= 64)
     img = img.resize((size, size), Image.LANCZOS)
     return img.convert("RGB") if kind == "full" else img
 

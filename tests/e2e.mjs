@@ -208,6 +208,8 @@ if (process.env.PRINT_SHOTS) {
     const b64 = fs.readFileSync(path.join('shots', f)).toString('base64');
     for (let i = 0; i < b64.length; i += 50000) console.log(`SHOT ${f} ${i / 50000} ${b64.slice(i, i + 50000)}`);
   }
+  console.log('SHOTS END');
+  await new Promise(r => process.stdout.write('', r));
 }
 await browser.close();
 server.close();

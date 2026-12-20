@@ -28,7 +28,7 @@
 --ruler:light-dark(#f7cb3c,#f2c53a);
 --rulerink:#2a2412;
 --hero:var(--accs);
---move:light-dark(#5f8068,#8db59a);--cook:light-dark(#b8644a,#d88a6e);--apps:light-dark(#5c6a84,#93a3c2);--job:light-dark(#a3a8a4,#5c6466);--rest:light-dark(#c9cec9,#434a4b);--free:light-dark(#4f8f74,#4e9f7e);--sleep:light-dark(#2b2e30,#d9dad4);
+--move:light-dark(#5f8068,#8db59a);--cook:light-dark(#b8644a,#d88a6e);--apps:light-dark(#5c6a84,#93a3c2);--job:light-dark(#a3a8a4,#5c6466);--rest:light-dark(#86928b,#6b7a73);--free:light-dark(#3a7a5f,#4e9f7e);--sleep:light-dark(#2b2e30,#d9dad4);
 --r1:10px;--r2:14px;--r3:22px;
 --sb:env(safe-area-inset-bottom,0px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -96,22 +96,23 @@ section+section{margin-top:24px}
 .blk .c span{font-size:13px;line-height:18px;color:var(--mut)}
 .blk.on{background:var(--accs)}
 .blk.on+.blk::after,.blk.on::after{background:transparent}
-.blk .ch{align-self:center;color:var(--mut)}
+.blk .ch{align-self:center;justify-self:center;width:8px;height:8px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(-45deg)}
+.blk .c .badge{color:var(--acc)}
 .badge{display:inline-block;font-size:13px;line-height:18px;font-weight:500;color:var(--acc);margin-left:8px}
 .totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .totals div{background:var(--card);border-radius:var(--r2);padding:12px 14px}
-.totals b{display:block;font-size:22px;font-weight:600;line-height:28px;letter-spacing:-.3px}
+.totals b{display:block;font-size:17px;font-weight:600;line-height:22px;letter-spacing:-.1px}
 .totals span{font-size:13px;line-height:18px;color:var(--mut)}
 /* day chips */
 .chips{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;padding:3px;margin-inline:0;scrollbar-width:none;background:var(--fill);border-radius:var(--r1)}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:1 0 auto;scroll-snap-align:start;min-width:56px;min-height:56px;border-radius:8px;border:1px solid transparent;background:transparent;font-weight:600;font-size:15px;display:grid;place-content:center;text-align:center;line-height:20px}
-.chip small{display:block;font-size:12px;line-height:16px;font-weight:500;color:var(--mut)}
+.chip{flex:1 0 auto;scroll-snap-align:start;min-width:56px;min-height:56px;border-radius:8px;border:1px solid transparent;background:transparent;font-weight:600;font-size:16px;display:grid;place-content:center;text-align:center;line-height:22px}
+.chip small{display:block;font-size:13px;line-height:18px;font-weight:500;color:var(--mut)}
 .chip[aria-pressed=true]{background:var(--card);border-color:var(--acc);color:var(--acc)}
 .chip[aria-pressed=true] small{color:var(--acc)}
 .big{font-size:40px;font-weight:600;line-height:46px;letter-spacing:-.8px}
 .wbars{display:grid;gap:2px;background:var(--card);border-radius:var(--r2);padding:8px 16px}
-.wb{display:grid;grid-template-columns:2.6em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:13px;border:0;background:transparent;padding:4px 0;text-align:left;min-height:40px}
+.wb{display:grid;grid-template-columns:2.6em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:13px;border:0;background:transparent;padding:4px 0;text-align:left;min-height:48px}
 .wb .tr{height:12px;background:var(--fill);border-radius:3px;overflow:hidden}
 .wb .tr i{display:block;height:100%;background:var(--cook);border-radius:3px}
 .wb.ch .tr i{background:var(--acc)}
@@ -142,7 +143,7 @@ section+section{margin-top:24px}
 .tip+.tip::before{content:"";position:absolute;top:0;left:16px;right:0;height:1px;background:var(--line)}
 .tip .no{width:36px;height:36px;border-radius:var(--r1);background:var(--accs);color:var(--acc);display:grid;place-items:center;font-weight:600;font-size:17px}
 .tip h3{margin-bottom:4px}
-.tip p{color:var(--mut);font-size:15px;line-height:22px}
+.tip p{color:var(--mut);font-size:16px;line-height:22px}
 .foot{padding:24px 20px 8px;font-size:13px;line-height:18px;color:var(--mut)}
 /* bottom nav */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--sb)}
@@ -165,7 +166,7 @@ nav.tabs a[aria-current=page] svg{color:var(--acc);background:var(--accs)}
 .grab{padding:10px 16px 0 20px;touch-action:none;cursor:grab}
 .grab .h{width:36px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 8px}
 .shead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
-.shead h2{font-size:22px;line-height:28px;letter-spacing:-.3px}
+.shead h2{font-size:17px;line-height:22px;letter-spacing:-.1px}
 .x{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;margin:-8px -8px 0 0}
 .x:hover{background:var(--fill)}
 .x svg{width:22px;height:22px}
@@ -174,21 +175,21 @@ nav.tabs a[aria-current=page] svg{color:var(--acc);background:var(--accs)}
 .sart svg{width:100%;height:100%;display:block}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
 .stats div{background:var(--card);border-radius:var(--r2);padding:10px 14px}
-.stats b{display:block;font-size:22px;font-weight:600;line-height:28px;letter-spacing:-.3px}
+.stats b{display:block;font-size:17px;font-weight:600;line-height:22px;letter-spacing:-.1px}
 .stats b.p{color:var(--acc)}
 .stats span{font-size:13px;line-height:18px;color:var(--mut)}
 .ing{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 16px;padding:0;list-style:none}
-.ing li{background:var(--card);border:1px solid color-mix(in srgb,var(--mut) 55%,transparent);border-radius:18px;padding:6px 12px;font-size:13px;line-height:18px;font-weight:500}
+.ing li{background:var(--card);border:1px solid color-mix(in srgb,var(--mut) 70%,transparent);border-radius:18px;padding:6px 12px;font-size:13px;line-height:18px;font-weight:500}
 .steps{margin:8px 0 16px;padding:0;list-style:none;counter-reset:s;display:grid;gap:10px}
 .steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;counter-increment:s}
 .steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--accs);color:var(--acc);display:grid;place-items:center;font-weight:600;font-size:13px}
-.note{background:var(--card);border-radius:var(--r2);padding:12px 16px;font-size:15px;line-height:22px;margin-bottom:16px}
+.note{background:var(--card);border-radius:var(--r2);padding:12px 16px;font-size:16px;line-height:22px;margin-bottom:16px}
 .note b{color:var(--acc);font-weight:600}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .btn{min-height:48px;border-radius:var(--r1);border:0;font-weight:500;font-size:16px;background:var(--fill);color:var(--ink)}
 .btn.pri{background:var(--acc);color:var(--onacc)}
 .btn.pri.done{background:var(--accs);color:var(--acc)}
-.btn[disabled]{opacity:.5;cursor:default}
+.btn[disabled]{color:var(--mut);cursor:default}
 .sh-k{font-size:13px;line-height:18px;color:var(--mut);font-weight:500}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -269,7 +270,7 @@ nav.tabs a[aria-current=page] svg{color:var(--acc);background:var(--accs)}
 <script>
 {
 const $=id=>document.getElementById(id);
-const C={sleep:'var(--sleep)',move:'var(--move)',apps:'var(--apps)',cook:'var(--cook)',rest:'var(--rest)',job:'var(--job)',free:'var(--free)'};
+const C={sleep:'var(--sleep)',move:'var(--move)',apps:'var(--apps)',cook:'var(--cook)',rest:'var(--rest)',job:'repeating-linear-gradient(180deg,var(--job) 0 4px,transparent 4px 7px)',free:'var(--free)'};
 const CN={sleep:'Sleep',move:'Move',apps:'Your apps',cook:'Cook and eat',rest:'Rest',job:'Work',free:'Free time'};
 const plans={
 wk:[
@@ -335,7 +336,8 @@ const icons=[
 '<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 15A8 8 0 1 1 11 5a6.5 6.5 0 0 0 9 10z"/></svg>'];
 const m=s=>{const[a,b]=s.split(':');return +a*60+ +b};
 const dur=x=>{let d=m(x[1])-m(x[0]);if(d<=0)d+=1440;return d};
-const hrs=n=>{const h=Math.floor(n/60),r=n%60;return !h?r+'m':r?h+'h '+r+'m':h+'h'};
+const hrs=n=>{const h=Math.floor(n/60),r=n%60;return !h?r+' min':r?h+' h '+r+' min':h+' h'};
+const hm=s=>String(s).padStart(5,'0');
 const sum=(p,c)=>p.filter(x=>x[2]===c).reduce((t,x)=>t+dur(x),0);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -369,7 +371,7 @@ const p=plans[isWe()?'we':'wk'];
 const i=p.findIndex(inBlock),b=p[i],nx=p[(i+1)%p.length];
 const left=dur(b)-elapsed(b);
 $('nowcard').dataset.b=(isWe()?'we':'wk')+':'+i;
-$('nowcard').innerHTML=`<span class="k">Now, ${b[0]} to ${b[1]}</span><h2>${b[3]}</h2>${b[4]?`<span class="k">${b[4]}</span>`:''}<span class="prog"><i style="width:${(elapsed(b)/dur(b)*100).toFixed(1)}%"></i></span><span class="row"><span>${hrs(left)} left</span><span>Tap for details</span></span><span class="nextup"><span class="dot" style="background:${C[nx[2]]}"></span>Next at ${nx[0]}: ${nx[3]}</span>`;
+$('nowcard').innerHTML=`<span class="k">Now, ${hm(b[0])} to ${hm(b[1])}</span><h2>${b[3]}</h2>${b[4]?`<span class="k">${b[4]}</span>`:''}<span class="prog"><i style="width:${(elapsed(b)/dur(b)*100).toFixed(1)}%"></i></span><span class="row"><span>${hrs(left)} left</span><span>Tap for details</span></span><span class="nextup"><span class="dot" style="background:${C[nx[2]]}"></span>Next at ${nx[0]}: ${nx[3]}</span>`;
 $('tmeals').innerHTML=rows(dIdx(),true);
 ring();
 }
@@ -392,7 +394,7 @@ const p=plans[rp],live=(rp==='we')===isWe();
 $('rWk').setAttribute('aria-pressed',rp==='wk');$('rWe').setAttribute('aria-pressed',rp==='we');
 const ap=sum(p,'apps');
 $('rtot').innerHTML=[[hrs(ap),'on your apps'],[hrs(sum(p,'sleep')),'of sleep'],[rp==='wk'?hrs(sum(p,'job')):hrs(sum(p,'free')),rp==='wk'?'work shift':'free time']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
-$('tl').innerHTML=p.map((x,i)=>{const on=live&&inBlock(x),h=Math.max(52,Math.min(150,dur(x)/3.2));return `<button class="blk${on?' on':''}" type="button" data-b="${rp}:${i}" style="min-height:${h}px"><span class="t">${x[0]}</span><span class="bar" style="background:${C[x[2]]}"></span><span class="c"><b>${x[3]}${on?'<span class="badge">Now</span>':''}</b><span>${hrs(dur(x))}${x[4]?' · '+x[4]:''}</span></span><span class="ch">›</span></button>`}).join('');
+$('tl').innerHTML=p.map((x,i)=>{const on=live&&inBlock(x),h=Math.max(52,Math.min(150,dur(x)/3.2));return `<button class="blk${on?' on':''}" type="button" data-b="${rp}:${i}" style="min-height:${h}px"><span class="t">${hm(x[0])}</span><span class="bar" style="background:${C[x[2]]}"></span><span class="c"><b>${x[3]}${on?'<span class="badge">Now</span>':''}</b><span>${hrs(dur(x))}</span>${x[4]?'<span>'+x[4]+'</span>':''}</span><span class="ch" aria-hidden="true"></span></button>`}).join('');
 }
 $('rWk').onclick=()=>{rp='wk';routine()};$('rWe').onclick=()=>{rp='we';routine()};
 
@@ -476,7 +478,7 @@ $('next').onclick=()=>{let nd=d,nj=j+1;if(nj>3){nj=0;nd=(d+1)%7}mealSheet(nd,nj)
 function blockSheet(pk,i){
 cur={t:'b',pk,i};
 const x=plans[pk][i],live=(pk==='we')===isWe()&&inBlock(x);
-const html=`<div class="stats"><div><b>${x[0]}</b><span>starts</span></div><div><b>${x[1]}</b><span>ends</span></div><div><b>${hrs(dur(x))}</b><span>${live?hrs(dur(x)-elapsed(x))+' left':'long'}</span></div></div>
+const html=`<div class="stats"><div><b>${hm(x[0])}</b><span>starts</span></div><div><b>${hm(x[1])}</b><span>ends</span></div><div><b>${hrs(dur(x))}</b><span>${live?hrs(dur(x)-elapsed(x))+' left':'long'}</span></div></div>
 <p class="note" style="border-left:6px solid ${C[x[2]]}">${CN[x[2]]}${x[4]?' · '+x[4]:''}</p>
 ${x[5].length?`<h3>How to make it work</h3><ol class="steps">${x[5].map(t=>`<li><span>${t}</span></li>`).join('')}</ol>`:''}
 ${x[2]==='cook'||x[2]==='rest'&&/dinner|Lunch/.test(x[3])?`<button class="btn pri" type="button" id="seem" style="width:100%">See today’s meals</button>`:''}`;
@@ -498,7 +500,7 @@ const bl=e.target.closest('.blk,.now');if(bl){const[pk,i]=bl.dataset.b.split(':'
 });
 
 /* tabs */
-const T=[['today','Today','<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>'],['routine','Routine','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'],['meals','Meals','<path d="M3 11h18a9 9 0 0 1-18 0zM8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5"/>'],['shop','Shopping','<path d="M5 8h14l-1.2 12H6.2zM9 8V6a3 3 0 0 1 6 0v2"/>'],['tips','Tips','<path d="M4 13h16v2a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM2 13h20M9 9c0-2 2-2 2-4M14 9c0-2 2-2 2-4"/>']];
+const T=[['today','Today','<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>'],['routine','Routine','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'],['meals','Meals','<path d="M3 11h18a9 9 0 0 1-18 0zM8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5"/>'],['shop','Shopping','<path d="M5 8h14l-1.2 12H6.2zM9 8V6a3 3 0 0 1 6 0v2"/>'],['tips','Tips','<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>']];
 $('tabs').innerHTML=T.map(t=>`<a href="#${t[0]}" id="tab-${t[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg>${t[1]}</a>`).join('');
 /* inside the Daily log, switching tabs here shouldn't add Back steps */
 if(document.documentElement.classList.contains('framed'))$('tabs').addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;e.preventDefault();location.replace(a.getAttribute('href'))});
