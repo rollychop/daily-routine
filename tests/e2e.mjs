@@ -61,6 +61,15 @@ function watch(page, errors) {
   // tick the first block, then check it survives offline reload
   await page.locator('#rl .rb').first().click();
   ok(await page.locator('#rl .rb').first().getAttribute('data-v') === 'd', 'first block marked done');
+  await page.waitForTimeout(300);
+  const inDb = await page.evaluate(() => new Promise(res => { const q = indexedDB.open('daily-routine'); q.onsuccess = () => { const r = q.result.transaction('days').objectStore('days').count(); r.onsuccess = () => res(r.result) }; q.onerror = () => res(-1) }));
+  ok(inDb >= 1, 'day saved in IndexedDB (' + inDb + ')');
+  ok(await page.evaluate(() => localStorage.getItem('dr-days-v1')) === null, 'days are not kept in localStorage any more');
+  // a second tab sees the change without reloading
+  const p2 = await ctx.newPage(); await p2.goto(URL0); await p2.locator('#rl .rb').first().waitFor();
+  await page.locator('#rl .rb').nth(2).click(); await page.waitForTimeout(500);
+  ok(await p2.locator('#rl .rb').nth(2).getAttribute('data-v') === 'd', 'another open tab updates by itself');
+  await p2.close();
   // hold a block to mark it skipped
   const b2 = page.locator('#rl .rb').nth(1); const bb = await b2.boundingBox();
   await page.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await page.mouse.down(); await page.waitForTimeout(800); await page.mouse.up();
@@ -86,6 +95,17 @@ function watch(page, errors) {
   await page.locator('#pback').click();
   await ctx.setOffline(false);
   ok(errors.length === 0, 'no page errors: ' + errors.join(' | '));
+  await ctx.close();
+}
+
+// ---------- 1b. Days saved by older versions move into IndexedDB ----------
+{
+  const ctx = await browser.newContext(phone);
+  const page = await ctx.newPage();
+  await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('dr-days-v1', JSON.stringify({ '2026-11-30': { blocks: { 0: 'd' }, meals: [1, 0, 0, 0], water: 4, updated: 5 } })); } });
+  await page.goto(URL0); await page.waitForTimeout(500);
+  const moved = await page.evaluate(() => new Promise(res => { const q = indexedDB.open('daily-routine'); q.onsuccess = () => { const r = q.result.transaction('days').objectStore('days').get('2026-11-30'); r.onsuccess = () => res(!!r.result && r.result.water === 4) } }));
+  ok(moved && await page.evaluate(() => localStorage.getItem('dr-days-v1')) === null, 'old days move into IndexedDB');
   await ctx.close();
 }
 

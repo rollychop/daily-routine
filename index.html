@@ -331,14 +331,10 @@ body.plan .toast:not(#upd){bottom:calc(16px + var(--sb))}
 
 <h3>Where your days are saved</h3>
 <div class="mode" id="smode"></div>
-<div id="restbox">
-<details class="more" id="restd"><summary>Sync with restful-api.dev</summary>
-<p class="sm mut" id="resthint">Your days sync to your restful-api.dev account, one record per day. The free plan allows about 100 saves a day, so the app waits a few seconds after your last tap and saves in one go.</p>
-<label class="fld">API key<input id="rkey" type="password" autocomplete="off" spellcheck="false"></label>
-<label class="fld">Folder name (optional)<input id="rcol" type="text" value="daily-routine" autocomplete="off" spellcheck="false"></label>
-<div class="btns"><button class="btn pri" type="button" id="rsave">Connect and sync</button><button class="btn" type="button" id="roff">Disconnect</button></div>
+<div id="oldsync" hidden>
+<p class="sm mut" style="margin-top:10px">This device used to sync with restful-api.dev, which the app no longer uses. Bring in any days saved there once, so nothing is lost.</p>
+<div class="btns"><button class="btn pri" type="button" id="rpull">Bring in my days</button><button class="btn" type="button" id="rskip">Skip and remove the key</button></div>
 <p class="msg" id="rmsg" role="status"></p>
-</details>
 </div>
 
 <h3>Your plan</h3>
@@ -390,7 +386,7 @@ body.plan .toast:not(#upd){bottom:calc(16px + var(--sb))}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const VERSION='2.2',BUILD='__BUILD__';
+const VERSION='2.3',BUILD='__BUILD__';
 const C={sleep:'var(--sleep)',move:'var(--move)',apps:'var(--apps)',cook:'var(--cook)',rest:'var(--rest)',job:'var(--job)',free:'var(--free)'};
 const CATS=[['move','Move'],['cook','Food'],['apps','Apps'],['job','Work (not scored)'],['rest','Rest'],['free','Free time'],['sleep','Sleep']];
 const DEF={
@@ -449,7 +445,7 @@ const mealsOf=k=>S.meals[wi(fromKey(k))];
 const dayKey=d=>key(new Date(d.getTime()-DS()*60000));
 
 /* ---------- days ---------- */
-let days=ls.get('dr-days-v1',{});
+let days={};
 const blank=k=>({date:k,blocks:{},meals:[0,0,0,0],water:0,sleep:null,energy:null,weight:null,extra:0,note:'',updated:0});
 function clean(k,r){
 if(!okKey(k)||!r||typeof r!=='object')return null;
@@ -458,7 +454,6 @@ const o={date:k,blocks:b,meals:[0,1,2,3].map(i=>Array.isArray(r.meals)&&r.meals[
 const n=num(r.n,1,40),dn=num(r.dn,0,40),pg=num(r.pg,0,2000),rn=num(r.rn,0,40),rd=num(r.rd,0,40);
 if(n!=null&&dn!=null&&dn<=n){o.n=n;o.dn=dn}if(pg!=null)o.pg=pg;if(rn!=null&&rd!=null&&rd<=rn){o.rn=rn;o.rd=rd}
 return o}
-for(const k in days){const c=clean(k,days[k]);if(c)days[k]=c;else delete days[k]}
 const rec=k=>days[k]||blank(k);
 const hasAny=r=>!!(Object.keys(r.blocks).length||r.meals.some(Boolean)||r.water||r.sleep!=null||r.energy!=null||r.weight!=null||r.extra||r.note);
 function live(k,r){const p=scored(plan(k));let rd=0;for(const b of p)if(r.blocks[b.id]==='d')rd++;const me=r.meals.reduce((a,b)=>a+b,0);const ms=mealsOf(k);return{dn:rd+me,n:p.length+4,rd,rn:p.length,pg:ms.reduce((t,x,i)=>t+(r.meals[i]?x.g:0),0)+(r.extra||0)}}
@@ -466,14 +461,12 @@ function live(k,r){const p=scored(plan(k));let rd=0;for(const b of p)if(r.blocks
 const kept=(k,r)=>k<T&&r.n?{dn:r.dn,n:r.n,rd:r.rd,rn:r.rn,pg:r.pg!=null?r.pg:live(k,r).pg}:live(k,r);
 function score(k){const r=days[k];if(!r||!hasAny(r))return null;const t=kept(k,r);return t.dn/t.n}
 function prot(k){const r=days[k];return r?kept(k,r).pg:0}
-let saveWarned=false;
-function persist(){if(!ls.set('dr-days-v1',days)&&!saveWarned){saveWarned=true;toast('This device is out of storage space. Download a backup in Settings.')}}
 function markDirty(k){dirty.add(k);ls.set('dr-dirty',[...dirty])}
 function edit(k,fn){const o=rec(k),r=clone(o);fn(r);const l=live(k,r);
-if(k<T&&o.n&&o.rn!=null){const bl=JSON.stringify(r.blocks)!==JSON.stringify(o.blocks),ml=JSON.stringify(r.meals)!==JSON.stringify(o.meals)||r.extra!==o.extra;const rd=bl?l.rd:o.rd,rn=bl?l.rn:o.rn;Object.assign(r,{rd,rn,n:rn+4,dn:rd+r.meals.reduce((a,b)=>a+b,0),pg:ml||o.pg==null?l.pg:o.pg})}else Object.assign(r,l);r.updated=Math.max(Date.now(),(r.updated||0)+1);days[k]=r;persist();markDirty(k);schedule();render()}
+if(k<T&&o.n&&o.rn!=null){const bl=JSON.stringify(r.blocks)!==JSON.stringify(o.blocks),ml=JSON.stringify(r.meals)!==JSON.stringify(o.meals)||r.extra!==o.extra;const rd=bl?l.rd:o.rd,rn=bl?l.rn:o.rn;Object.assign(r,{rd,rn,n:rn+4,dn:rd+r.meals.reduce((a,b)=>a+b,0),pg:ml||o.pg==null?l.pg:o.pg})}else Object.assign(r,l);r.updated=Math.max(Date.now(),(r.updated||0)+1);days[k]=r;persist([k]);markDirty(k);schedule();render()}
 function merge(k,r){const c=clean(k,r);if(!c)return false;const o=days[k];if(o&&(o.updated||0)>=c.updated)return false;days[k]=c;return true}
-function mergeS(r){const c=cleanS(r);if(!c||c.updated<=S.updated)return false;S=c;ls.set('dr-settings',S);if(typeof T!=='undefined')tick(true);return true}
-function setS(fn,opt){fn(S);S.updated=Math.max(Date.now(),S.updated+1);S=cleanS(S)||S;ls.set('dr-settings',S);markDirty('settings');schedule();tick(true);render();if(!(opt&&opt.keepEdit))editRender()}
+function mergeS(r){const c=cleanS(r);if(!c||c.updated<=S.updated)return false;S=c;ls.set('dr-settings',S);saveS();if(typeof T!=='undefined')tick(true);return true}
+function setS(fn,opt){fn(S);S.updated=Math.max(Date.now(),S.updated+1);S=cleanS(S)||S;ls.set('dr-settings',S);saveS();markDirty('settings');schedule();tick(true);render();if(!(opt&&opt.keepEdit))editRender()}
 
 /* ---------- state ---------- */
 let now=new Date(),T=dayKey(now),sel=T,cm=new Date(fromKey(T).getFullYear(),fromKey(T).getMonth(),1);
@@ -626,80 +619,67 @@ let tt=null;
 function toast(msg,act,fn,ms){$('toastx').textContent=msg;const b=$('toastb');if(act){b.textContent=act;b.hidden=false;b.onclick=()=>{hideToast();fn()}}else b.hidden=true;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(hideToast,ms||(act?6000:3500))}
 function hideToast(){$('toast').classList.remove('on')}
 
-/* ---------- saving ---------- */
-let mode='local',db=null,uid=null,col=null,ids=ls.get('dr-rest-ids',{}),dirty=new Set(ls.get('dr-dirty',[])),busy=false,timer=null,err='',retry=0;
+/* ---------- saving: IndexedDB on this device (your Claude account inside Claude) ---------- */
+let mode='local',db=null,uid=null,col=null,dirty=new Set(ls.get('dr-dirty',[])),busy=false,timer=null,err='',idbOK=false;
 const inClaude=!!(window.claude&&typeof window.claude.use==='function');
-let cfg=ls.get('dr-rest',{key:'',col:'daily-routine'});
-const API='https://api.restful-api.dev/collections/',QMAX=80,PER_FLUSH=20;
+/* the app's own database: one record per day, plus a copy of your plan */
+const IDB={p:null,
+open(){return this.p||(this.p=new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('IndexedDB is not available'));const q=indexedDB.open('daily-routine',1);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('days'))d.createObjectStore('days');if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta')};q.onsuccess=()=>{const d=q.result;d.onversionchange=()=>d.close();res(d)};q.onerror=()=>rej(q.error);q.onblocked=()=>rej(new Error('The app database is busy in another tab'))}).catch(e=>{this.p=null;throw e}))},
+async run(st,mode,fn){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction(st,mode),out=fn(t.objectStore(st));t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error||new Error('Saving failed'))})},
+async days(){const out={};await this.run('days','readonly',s=>{s.openCursor().onsuccess=e=>{const c=e.target.result;if(c){out[c.key]=c.value;c.continue()}}});return out},
+async get(keys){const out={};await this.run('days','readonly',s=>{for(const k of keys)s.get(k).onsuccess=e=>{if(e.target.result)out[k]=e.target.result}});return out},
+put(map){return this.run('days','readwrite',s=>{for(const k in map)map[k]?s.put(map[k],k):s.delete(k)})},
+meta(k,v){return v===undefined?this.run('meta','readonly',s=>{const r=s.get(k);return r}).then(r=>r.result):this.run('meta','readwrite',s=>{s.put(v,k)})}};
+const bc='BroadcastChannel' in window?new BroadcastChannel('dr-days'):null;
+let saveWarned=false;
+const saveFail=()=>{if(!saveWarned){saveWarned=true;toast('Couldn’t save on this device. Download a backup in Settings.')}};
+/* write the changed days (all of them when no list is given) */
+function persist(keys){const ks=keys||Object.keys(days);
+if(idbOK){const map={};for(const k of ks)map[k]=days[k]||null;IDB.put(map).then(()=>{bc&&bc.postMessage(ks)}).catch(saveFail)}
+else if(!ls.set('dr-days-v1',days))saveFail()}
+async function loadData(){
+const old=ls.get('dr-days-v1',null);
+try{const d=await IDB.days();idbOK=true;
+/* move days kept by earlier versions (browser storage) into the database, then clear the old copy */
+if(old&&typeof old==='object'){const mv={};for(const k in old){const c=clean(k,old[k]);if(c&&(!d[k]||(d[k].updated||0)<c.updated)){mv[k]=c;d[k]=c}}
+if(Object.keys(mv).length)await IDB.put(mv);const back=await IDB.get(Object.keys(old));if(Object.keys(old).every(k=>back[k]||!clean(k,old[k])))localStorage.removeItem('dr-days-v1')}
+days=d;
+const ms=await IDB.meta('settings').catch(()=>null);if(ms&&(!ls.get('dr-settings',null)||(ms.updated||0)>S.updated)){const c=cleanS(ms);if(c){S=c;ls.set('dr-settings',S)}}
+}catch(e){idbOK=false;days=old||{}}
+for(const k in days){const c=clean(k,days[k]);if(c)days[k]=c;else delete days[k]}
+}
+const saveS=()=>{if(idbOK)IDB.meta('settings',S).catch(()=>{})};
+if(bc)bc.onmessage=async e=>{if(!idbOK||!Array.isArray(e.data))return;try{const got=await IDB.get(e.data);let ch=false;for(const k of e.data){if(got[k]){if(merge(k,got[k]))ch=true}else if(days[k]&&!got[k]){delete days[k];ch=true}}if(ch)render()}catch(x){}};
 function status(t,c,lab){$('stxt').textContent=t;$('sdot').style.background=c;$('sync').setAttribute('aria-label',(lab||t)+'. Open settings')}
 function showMode(){
-const q=quota();
-const l={claude:['Saved to your Claude account','Every day is stored under your account, so it is the same on your phone and laptop.'],rest:['Synced with restful-api.dev','Folder “'+cfg.col+'”. '+q.n+' of about 100 saves used today.'],local:['Saved on this device only',inClaude?'Sign in to Claude to keep your days across devices.':'Download a backup now and then, or sync with restful-api.dev below to use more than one device.']}[mode];
+const l={claude:['Saved to your Claude account','Every day is stored under your account, so it is the same on your phone and laptop.'],local:['Saved on this device',idbOK?'Your days are kept in this app’s own database on this phone or computer, and work offline. Download a backup now and then; restore it to move to another device.':'This browser blocked the app’s database, so days are kept in simpler browser storage. Download a backup now and then.']}[mode];
 $('smode').innerHTML=`<b>${esc(l[0])}</b>${esc(l[1])}${err?'<br><span style="color:var(--acc)">'+esc(err)+'</span>':''}`;
-if(inClaude){$('restbox').hidden=true;$('remind').hidden=true;$('dlb').hidden=true;$('csv').hidden=true;$('bkx').textContent='Pages inside Claude can’t download files, so use Copy all days to keep a copy. The installed app can download backups.'}
+const old=ls.get('dr-rest',null);$('oldsync').hidden=inClaude||!(old&&old.key);
+if(inClaude){$('remind').hidden=true;$('dlb').hidden=true;$('csv').hidden=true;$('bkx').textContent='Pages inside Claude can’t download files, so use Copy all days to keep a copy. The installed app can download backups.'}
 }
 function idle(){
-if(dirty.size&&mode!=='local'){navigator.onLine===false?status('Offline','#f2b02a','Offline, saved on this device'):status('Waiting','#f2b02a','Waiting to save');return}
-if(mode==='local')status('On this device','#b9aa94','Saved on this device');else status('Saved','#4cc17c',mode==='claude'?'Saved to your Claude account':'Synced online');
+if(mode==='claude'&&dirty.size){navigator.onLine===false?status('Offline','#f2b02a','Offline, saved on this device'):status('Waiting','#f2b02a','Waiting to save');return}
+status('Saved','#4cc17c',mode==='claude'?'Saved to your Claude account':'Saved on this device');
 }
-let nextAllowed=0;
-function schedule(){if(mode==='local'||navigator.onLine===false){idle();return}status('Saving…','#b9aa94');clearTimeout(timer);timer=setTimeout(flush,Math.max(mode==='rest'?3000:900,nextAllowed-Date.now()))}
-const order=()=>[...dirty].sort((a,b)=>(b==='settings')-(a==='settings')||(b===T)-(a===T)||(a<b?1:-1));
-function flush(){return navigator.locks&&navigator.locks.request?navigator.locks.request('dr-sync',{ifAvailable:true},l=>l?flush0():schedule()):flush0()}
-async function flush0(){
-if(busy){schedule();return}if(mode==='local'||navigator.onLine===false){idle();return}busy=true;let more=false;
-try{let c=0;
-for(const k of order()){
-if(mode==='rest'&&c>=PER_FLUSH){more=true;break}
-const isS=k==='settings',r=isS?S:days[k];if(!r){dirty.delete(k);continue}
-if(mode==='claude')await db.doc('data/users/'+uid+'/'+k).set(r);
-else if(mode==='rest'){await restSave(k,r);c++}
-else break;
-if((isS?S:days[k])===r)dirty.delete(k);ls.set('dr-dirty',[...dirty]);
-}
-err='';idle();if(more){nextAllowed=Date.now()+60000;clearTimeout(timer);timer=setTimeout(flush,60000)}else if(dirty.size)schedule();
-}catch(e){err=e&&e.message?e.message:'Could not save';clearTimeout(timer);if(navigator.onLine===false){err='';idle()}else if(e.quota){status('Saved here','#f2b02a','Saved on this device until tomorrow')}else if(!e.status||e.status===429||e.status>=500){status('Not saved yet','#ff6a4f','Not saved yet, will retry');timer=setTimeout(flush,30000)}else status('Not saved','#ff6a4f','Not saved, open settings to fix')}
+function schedule(){if(mode!=='claude'||navigator.onLine===false){idle();return}status('Saving…','#b9aa94');clearTimeout(timer);timer=setTimeout(flush,900)}
+async function flush(){
+if(busy){schedule();return}if(mode!=='claude'||navigator.onLine===false){idle();return}busy=true;
+try{for(const k of [...dirty]){const isS=k==='settings',r=isS?S:days[k];if(!r){dirty.delete(k);continue}await db.doc('data/users/'+uid+'/'+k).set(r);if((isS?S:days[k])===r)dirty.delete(k);ls.set('dr-dirty',[...dirty])}err='';idle();if(dirty.size)schedule()}
+catch(e){err=e&&e.message?e.message:'Could not save';clearTimeout(timer);if(navigator.onLine===false){err='';idle()}else{status('Not saved yet','#ff6a4f','Not saved yet, will retry');timer=setTimeout(flush,30000)}}
 busy=false;showMode();
 }
-addEventListener('online',()=>{if(cfg.key&&mode==='local'&&!inClaude)startRest();else if(dirty.size)schedule();else idle()});
+addEventListener('online',()=>{if(dirty.size)schedule();else idle()});
 addEventListener('offline',()=>{clearTimeout(timer);idle()});
-/* restful-api.dev */
-function quota(){const d=new Date().toISOString().slice(0,10),q=ls.get('dr-rest-q',{d:'',n:0});if(q.d!==d){q.d=d;q.n=0}return q}
-async function call(method,path,body){
-const q=quota();if(q.n>=QMAX)throw Object.assign(new Error('Reached today’s save limit on restful-api.dev. Your days are safe on this device and sync tomorrow.'),{quota:true});
-q.n++;ls.set('dr-rest-q',q);
-const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),15000);
-let res;try{res=await fetch(API+encodeURIComponent(cfg.col)+'/objects'+path,{method,headers:{'Content-Type':'application/json','x-api-key':cfg.key},body:body?JSON.stringify(body):undefined,signal:ctl.signal})}finally{clearTimeout(to)}
-let j=null;try{j=await res.json()}catch(e){}
-if(!res.ok){const e=new Error(res.status===401||res.status===403?'restful-api.dev didn’t accept the API key.':'restful-api.dev answered '+res.status+(j&&(j.error||j.message)?': '+(j.error||j.message):''));e.status=res.status;throw e}
-return j;
-}
-async function restSave(k,r){
-if(ids[k]){try{await call('PUT','/'+encodeURIComponent(ids[k]),{name:k,data:r});return}catch(e){if(e.status!==404)throw e;delete ids[k]}}
-const j=await call('POST','',{name:k,data:r});
-if(!(j&&j.id))throw new Error('restful-api.dev did not return an id; will check before saving again');ids[k]=String(j.id);ls.set('dr-rest-ids',ids)
-}
-async function restLoad(){
-const j=await call('GET','');
-const list=Array.isArray(j)?j:j&&Array.isArray(j.objects)?j.objects:j&&Array.isArray(j.data)?j.data:[];
-const bestO={};for(const o of list){if(!o||!(okKey(o.name)||o.name==='settings')||o.id==null)continue;const u=o.data&&o.data.updated||0;if(!bestO[o.name]||u>bestO[o.name].u)bestO[o.name]={o,u}}
-for(const n in bestO){const o=bestO[n].o;ids[n]=String(o.id);if(!o.data)continue;if(n==='settings'){if(mergeS(o.data))dirty.delete('settings')}else if(merge(n,o.data))dirty.delete(n)}
-ls.set('dr-rest-ids',ids);persist();
-for(const k in days)if(!ids[k]&&days[k].updated)dirty.add(k);
-if(!ids.settings&&S.updated)dirty.add('settings');
-ls.set('dr-dirty',[...dirty]);
-}
-let rto=null;
-async function startRest(){
-if(busy){$('rmsg').textContent='Busy saving, try again in a moment.';return}
-clearTimeout(rto);status('Connecting…','#b9aa94');$('rmsg').textContent='Connecting…';busy=true;$('rsave').disabled=true;
-try{mode='rest';await restLoad();busy=false;retry=0;const n=Object.keys(ids).filter(okKey).length;$('rmsg').textContent='Connected. '+plural(n,'saved day')+' found online.';err='';render();editRender(true);if(dirty.size)schedule();else idle()}
-catch(e){mode='local';if(navigator.onLine===false)err='You’re offline. Your days stay on this device and sync when you’re back online.';else{err=e.message||'Could not connect';if(!e.status||e.status>=500||e.status===429){const w=[30,120,600][Math.min(retry++,2)];err+=' Trying again in '+(w<60?w+' seconds':w/60+' minutes')+'.';rto=setTimeout(()=>{if(cfg.key&&mode==='local')startRest()},w*1000)}}$('rmsg').textContent=err;idle()}
-finally{busy=false;$('rsave').disabled=false}
-showMode();
-}
-$('rsave').onclick=()=>{const k=$('rkey').value.trim(),c=$('rcol').value.trim().replace(/[^\w-]/g,'')||'daily-routine';if(!k){$('rmsg').textContent='Paste your API key first.';return}cfg={key:k,col:c};$('rcol').value=c;ls.set('dr-rest',cfg);if(c!==ls.get('dr-rest-col','')){ids={};ls.set('dr-rest-ids',ids);ls.set('dr-rest-col',c)}retry=0;startRest()};
-$('roff').onclick=()=>{cfg={key:'',col:cfg.col};ls.set('dr-rest',cfg);$('rkey').value='';mode='local';err='';clearTimeout(timer);clearTimeout(rto);$('rmsg').textContent='Disconnected. Your days stay on this device.';idle();showMode()};
+/* restful-api.dev is no longer used: bring in any days saved there once, then forget the key */
+const forgetRest=()=>['dr-rest','dr-rest-ids','dr-rest-q','dr-rest-col'].forEach(x=>{try{localStorage.removeItem(x)}catch(e){}});
+$('rpull').onclick=async()=>{const c=ls.get('dr-rest',null);if(!c||!c.key){showMode();return}$('rpull').disabled=true;$('rmsg').textContent='Bringing in your days…';
+try{const res=await fetch('https://api.restful-api.dev/collections/'+encodeURIComponent(c.col||'daily-routine')+'/objects',{headers:{'x-api-key':c.key}});if(!res.ok)throw new Error(res.status===401||res.status===403?'restful-api.dev didn’t accept the saved key':'restful-api.dev answered '+res.status);
+const j=await res.json(),list=Array.isArray(j)?j:j&&Array.isArray(j.objects)?j.objects:j&&Array.isArray(j.data)?j.data:[];const best={};
+for(const o of list){if(!o||typeof o.name!=='string'||!o.data)continue;const u=o.data.updated||0;if(!best[o.name]||u>(best[o.name].updated||0))best[o.name]=o.data}
+const ks=[];let sm=false;for(const k in best){if(k==='settings'){if(mergeS(best[k])){sm=true;markDirty('settings')}}else if(merge(k,best[k])){ks.push(k);markDirty(k)}}
+persist(ks);render();forgetRest();$('rmsg').textContent='Brought in '+plural(ks.length,'newer day')+(sm?' and your plan':'')+'. The key is removed from this device.';showMode()}
+catch(e){$('rmsg').textContent=(e.message||'Couldn’t reach restful-api.dev')+'. You can try again, or skip it.'}finally{$('rpull').disabled=false}};
+$('rskip').onclick=()=>{forgetRest();$('rmsg').textContent='';showMode();toast('The restful-api.dev key is removed from this device.')};
 /* Claude account */
 async function startClaude(){
 status('Connecting…','#b9aa94');
@@ -709,22 +689,20 @@ const d=await window.claude.use('db'),u=await window.claude.use('user');
 if(!d||!u){clearTimeout(to);idle();showMode();return}
 uid=await u.id();db=d;col=db.collection('data/users/'+uid);
 col.onSnapshot(snap=>{
-clearTimeout(to);let ch=false,chS=false;
-for(const s of snap.docs){const r=s.data();if(s.id==='settings'){if(mergeS(r)){chS=true;dirty.delete('settings')}}else if(merge(s.id,r)){ch=true;dirty.delete(s.id)}}
+clearTimeout(to);let chS=false;const ks=[];
+for(const s of snap.docs){const r=s.data();if(s.id==='settings'){if(mergeS(r)){chS=true;dirty.delete('settings')}}else if(merge(s.id,r)){ks.push(s.id);dirty.delete(s.id)}}
 if(!snap.metadata||!snap.metadata.fromCache){const have=new Set(snap.docs.map(s=>s.id));for(const k in days)if(!have.has(k)&&days[k].updated)dirty.add(k);if(!have.has('settings')&&S.updated)dirty.add('settings')}
 if(mode!=='claude'){mode='claude';err=''}
-persist();ls.set('dr-dirty',[...dirty]);
-if(ch||chS)render();if(chS)editRender(true);if(dirty.size)schedule();else idle();showMode();
+if(ks.length)persist(ks);ls.set('dr-dirty',[...dirty]);
+if(ks.length||chS)render();if(chS)editRender(true);if(dirty.size)schedule();else idle();showMode();
 },e=>{err='Your Claude account refused the save: '+(e&&e.message||'unknown error');mode='local';idle();showMode()});
 }catch(e){clearTimeout(to);err=e&&e.message||'';idle();showMode()}
 }
-/* another tab or the installed app changed the data: take its newer days */
+/* another tab changed the plan, or (without the database) the days */
 addEventListener('storage',e=>{
-if(e.key==='dr-days-v1'){let o;try{o=JSON.parse(e.newValue||'{}')}catch(x){return}let ch=false;for(const k in o)if(merge(k,o[k]))ch=true;if(ch){persist();render()}}
+if(e.key==='dr-days-v1'&&!idbOK){let o;try{o=JSON.parse(e.newValue||'{}')}catch(x){return}let ch=false;for(const k in o)if(merge(k,o[k]))ch=true;if(ch)render()}
 else if(e.key==='dr-settings'){try{if(mergeS(JSON.parse(e.newValue))){render();editRender(true)}}catch(x){}}
-else if(e.key==='dr-rest-ids'){try{ids=Object.assign({},ids,JSON.parse(e.newValue||'{}'))}catch(x){}}
-else if(e.key==='dr-dirty'){try{dirty=new Set(JSON.parse(e.newValue||'[]'))}catch(x){}}
-else if(e.key==='dr-rest'){cfg=ls.get('dr-rest',cfg);if(!cfg.key&&mode==='rest'){mode='local';clearTimeout(timer);idle();showMode()}}});
+else if(e.key==='dr-dirty'){try{dirty=new Set(JSON.parse(e.newValue||'[]'))}catch(x){}}});
 
 /* ---------- sheets ---------- */
 const openSheets=[];let lastF=[];
@@ -736,7 +714,7 @@ $('sync').onclick=()=>openSheet('sheet');$('shx').onclick=()=>closeSheet();$('eh
 addEventListener('keydown',e=>{if(!openSheets.length)return;const s=$(openSheets[openSheets.length-1]);
 if(e.key==='Escape'){e.preventDefault();if(!e.repeat)closeSheet();return}
 if(e.key==='Tab'){const f=[...s.querySelectorAll('button,input,select,textarea,summary,[tabindex]')].filter(x=>!x.disabled&&x.offsetParent!==null&&x.tabIndex>=0);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&(document.activeElement===a||document.activeElement===s)){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
-function fillSettings(){showMode();$('rkey').value=cfg.key;$('rcol').value=cfg.col;$('restd').open=!!cfg.key;$('tp').value=S.targets.protein;$('tw').value=S.targets.water;$('ts').value=S.targets.sleep;$('tds').value=S.targets.dayStart;$('tmsg').textContent='';applyTheme();showInstall();showBackup()}
+function fillSettings(){showMode();$('tp').value=S.targets.protein;$('tw').value=S.targets.water;$('ts').value=S.targets.sleep;$('tds').value=S.targets.dayStart;$('tmsg').textContent='';applyTheme();showInstall();showBackup()}
 [['tp','protein',20,300,1,' g'],['tw','water',4,16,1,' glasses'],['ts','sleep',4,12,.5,' hours']].forEach(([id,f,lo,hi,st,u])=>$(id).addEventListener('change',()=>{let v=parseFloat($(id).value.replace(',','.'));if(!isFinite(v)){$(id).value=S.targets[f];return}v=Math.min(hi,Math.max(lo,Math.round(v/st)*st));$(id).value=v;if(v!==S.targets[f]){setS(s=>{s.targets[f]=v});$('tmsg').textContent='Saved: '+v+u+'.'}}));
 $('tds').onchange=()=>{const v=+$('tds').value;setS(s=>{s.targets.dayStart=v});sel=T;render();$('tmsg').textContent='Saved. A new day now starts at '+$('tds').selectedOptions[0].textContent.toLowerCase()+'.'};
 $('edb').onclick=()=>openSheet('esheet');
@@ -803,13 +781,13 @@ function parseBackup(txt){let j;try{j=JSON.parse(txt)}catch(e){return null}if(!j
 function importText(txt,replace){const b=parseBackup(txt);if(!b)return'That isn’t a backup file I can read.';
 let n=0,i=0;const base=Date.now();
 for(const k in b.days){if(replace){const c=clean(k,b.days[k]);if(!c)continue;c.updated=base+i++;days[k]=c;markDirty(k);n++}else if(merge(k,b.days[k])){markDirty(k);n++}}
-let sm=false;if(b.settings){if(replace){const c=cleanS(b.settings);if(c){c.updated=base+i+1;S=c;ls.set('dr-settings',S);markDirty('settings');sm=true}}else if(mergeS(b.settings)){markDirty('settings');sm=true}}
-persist();render();schedule();
+let sm=false;if(b.settings){if(replace){const c=cleanS(b.settings);if(c){c.updated=base+i+1;S=c;ls.set('dr-settings',S);saveS();markDirty('settings');sm=true}}else if(mergeS(b.settings)){markDirty('settings');sm=true}}
+persist(Object.keys(b.days).filter(okKey));render();schedule();
 return replace?'Restored '+plural(n,'day')+(sm?' and your plan':'')+' from the backup.':n||sm?'Merged '+plural(n,'day')+(sm?' and your plan':'')+'.':'Nothing newer to merge.'}
 $('rsb').onclick=()=>$('rsf').click();
 $('rsf').onchange=async()=>{const f=$('rsf').files[0];$('rsf').value='';if(!f)return;if(f.size>5e6){$('cmsg').textContent='That file is too big to be a backup.';return}const txt=await f.text(),b=parseBackup(txt);if(!b){$('cmsg').textContent='That isn’t a backup file I can read.';return}
 const touched=Object.keys(b.days).filter(okKey),prev={};for(const k of touched)prev[k]=days[k]?clone(days[k]):null;const prevS=clone(S);$('cmsg').textContent=importText(txt,true)+' Days not in the file are kept.';
-toast('Backup restored.','Undo',()=>{const t=Date.now();touched.forEach((k,i)=>{if(prev[k]){days[k]=Object.assign(prev[k],{updated:t+i});markDirty(k)}else delete days[k]});if(b.settings){S=Object.assign(prevS,{updated:t+touched.length+1});ls.set('dr-settings',S);markDirty('settings')}persist();render();schedule();$('cmsg').textContent='Restore undone on this device.'},8000)};
+toast('Backup restored.','Undo',()=>{const t=Date.now();touched.forEach((k,i)=>{if(prev[k]){days[k]=Object.assign(prev[k],{updated:t+i});markDirty(k)}else delete days[k]});if(b.settings){S=Object.assign(prevS,{updated:t+touched.length+1});ls.set('dr-settings',S);saveS();markDirty('settings')}persist(touched);render();schedule();$('cmsg').textContent='Restore undone on this device.'},8000)};
 $('csv').onclick=()=>{const q=v=>{let s=v==null?'':String(v);if(typeof v==='string'&&/^[=+\-@\t\r]/.test(s))s="'"+s;return/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 const rows=[['date','weekday','percent_done','routine_done','routine_blocks','meals_eaten','protein_g','extra_protein_g','water_glasses','sleep_h','energy','weight_kg','note']];
 for(const k of Object.keys(days).sort()){const r=days[k],t=kept(k,r),sc=score(k);rows.push([k,DN[wi(fromKey(k))],sc==null?'':Math.round(sc*100),t.rd==null?'':t.rd,t.rn==null?'':t.rn,r.meals.reduce((a,b)=>a+b,0),t.pg,r.extra||0,r.water,r.sleep,r.energy==null?'':energy[r.energy],r.weight,r.note])}
@@ -855,9 +833,8 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().ca
 /* ---------- boot ---------- */
 if(history.state&&history.state.ov&&history.state.ov!=='plan')history.replaceState(null,'');
 if(location.hash==='#plan'&&!(history.state&&history.state.ov==='plan')){history.replaceState(null,'','#day');history.pushState({ov:'plan'},'','#plan')}
-applyTheme();render();go(['#cal','#plan'].includes(location.hash)?location.hash.slice(1):'day');showMode();idle();showInstall();showUpd();
-if(inClaude)startClaude();else if(cfg.key)startRest();
-if(new URLSearchParams(location.search).get('open')==='settings')openSheet('sheet');
+applyTheme();go(['#cal','#plan'].includes(location.hash)?location.hash.slice(1):'day');showInstall();showUpd();
+loadData().then(()=>{render();showMode();idle();if(inClaude)startClaude();if(new URLSearchParams(location.search).get('open')==='settings'||(!inClaude&&(ls.get('dr-rest',null)||{}).key&&!sessionStorage.getItem('dr-oldsync-shown')&&(sessionStorage.setItem('dr-oldsync-shown','1'),1)))openSheet('sheet')});
 /* a gentle backup nudge every two weeks when days live only on this device */
 setTimeout(()=>{if(mode!=='local'||inClaude||Object.keys(days).length<5)return;const lb=ls.get('dr-lastbk',0),ln=ls.get('dr-nudge',0);if(Date.now()-lb>14*864e5&&Date.now()-ln>14*864e5){ls.set('dr-nudge',Date.now());toast('Your days live only on this device.','Back up',()=>$('dlb').click(),9000)}},4000);
 const nowSig=()=>{const n=now.getHours()*60+now.getMinutes(),b=plan(T).find(x=>inBlock(x,n)&&(m(x.to)>m(x.from)||n>=m(x.from)||n<DS()));return T+(b?b.id:'')};

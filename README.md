@@ -34,16 +34,17 @@ Editing your plan doesn't change the scores of days you already logged.
 
 ## Where your data is kept
 
-- **On your device** by default, in the browser's storage. Download a backup now and then.
-- **restful-api.dev sync (optional):** paste your API key in Settings → *Sync with restful-api.dev*. Each day is one record named `YYYY-MM-DD` in a collection of your own (default `daily-routine`), plus one `settings` record for your plan. Collections are tied to your restful-api.dev account, so anyone who has your API key can read and change them. The key is stored only in your browser on that device, never in this repo.
-- The free plan allows about 100 requests a day. The app saves a few seconds after your last tap, saves at most 20 days at a time, and stops at 80 a day, keeping changes on the device until the next day.
-- **Claude page copy:** inside Claude, days save to your Claude account instead.
+- **On your device**, in the app's own IndexedDB database: one record per day, plus your plan. It works offline and has no request limits. The app asks the browser to keep this storage, so it isn't cleared when space runs low.
+- Days saved by earlier versions (in browser storage) move into the database by themselves the first time you open the new version.
+- **Moving to another phone or computer:** Settings → **Download backup**, then **Restore from file** on the other device.
+- **restful-api.dev is no longer used.** If a device still has your old key, Settings offers **Bring in my days** once, then removes the key.
+- **Claude page copy:** inside Claude, days also save to your Claude account.
 
 ## Development
 
 No build step: `index.html` (the app), `plan.html` (the Plan tab), `sw.js` (offline cache), `manifest.webmanifest`, `icons/`, `fonts/`.
 
-- **Tests:** `npm i --no-save playwright @axe-core/playwright && npx playwright install chromium && node tests/e2e.mjs` checks the manifest and icons, the service worker and offline use, the back button, plan editing, backup, accessibility (axe) and writes the screenshots to `shots/`.
+- **Tests:** `npm i --no-save playwright @axe-core/playwright && npx playwright install chromium && node tests/e2e.mjs` checks the manifest and icons, the service worker and offline use, saving in IndexedDB (and moving old data in), two open tabs staying in step, the back button, plan editing, backup, accessibility (axe) and writes the screenshots to `shots/`.
 - **Deploy:** every push runs the tests in GitHub Actions; pushes to `main` deploy to GitHub Pages. The deploy stamps the commit id into `sw.js`, so installed apps get each new version.
 - **Icons:** `python3 tools/make-icons.py` redraws all icon sizes (any, maskable, Apple touch, favicons) from one design.
 - **Font:** Schibsted Grotesk, self-hosted, under the SIL Open Font License 1.1.
