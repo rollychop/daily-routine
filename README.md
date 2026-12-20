@@ -1,15 +1,49 @@
 # Daily routine log
 
-A one-page daily routine tracker. Tick off your weekday or weekend routine, mark meals eaten with their protein, log water, sleep, energy and a note, and see every day on a month calendar with streaks and weekday patterns.
+A phone-first daily routine tracker that installs like an app and works offline. Tick off your weekday or weekend routine, mark meals eaten with their protein, log water, sleep, energy, weight and a note, and see every day on a month calendar with streaks, a 30-day protein chart and weekday patterns.
 
-The **Plan** tab opens the full routine and meals plan (`plan.html`): weekday and weekend timeline, seven-day high-protein meals, shopping list and batch-cooking tips.
+**Open it:** https://rollychop.github.io/daily-routine/
 
-Live page: https://rollychop.github.io/daily-routine/
+<p>
+<img src="https://rollychop.github.io/daily-routine/shots/day-light.png" width="200" alt="Day view">
+<img src="https://rollychop.github.io/daily-routine/shots/calendar-light.png" width="200" alt="Calendar view">
+<img src="https://rollychop.github.io/daily-routine/shots/day-dark.png" width="200" alt="Day view, dark">
+<img src="https://rollychop.github.io/daily-routine/shots/edit-light.png" width="200" alt="Edit your plan">
+</p>
 
-## Saving
+The screenshots use sample data and are taken by the test run on every deploy.
 
-Each day is saved by date. Open **Saving** on the page and paste your [restful-api.dev](https://restful-api.dev/) API key to keep your days online, in a collection of your own (default `daily-routine`). Each day is one object named `YYYY-MM-DD`.
+## Install it on your phone
 
-- The key is kept only in your browser's local storage on that device. It is never in this repo.
-- The free plan allows 100 requests a day. The page saves a few seconds after your last tap and stops at 95 requests, keeping changes on the device until the next day.
-- Without a key, days are saved on the device only. **Copy all days** and **Merge pasted days** move data between devices.
+- **Android (Chrome):** open the link and tap **Install** on the banner, or use the menu → **Install app**.
+- **iPhone (Safari):** tap **Share** → **Add to Home Screen**. The installed app keeps its own copy of your days, so download a backup in Safari first and restore it in the app, or turn on sync.
+
+The app opens full screen, works with no internet, and shows **New version ready** when an update is out. Long-press the icon for shortcuts to Today, Calendar, Plan and Settings.
+
+## What it does
+
+- **Day:** tap a block to tick it off, hold it to mark it skipped. The block you're in now shows how much time is left. Work blocks don't count toward your score.
+- **Meals:** tap when eaten. Quick buttons add protein from food that isn't on the plan (egg, milk, curd, chicken).
+- **Body:** water glasses, sleep, energy and weight.
+- **Calendar:** each day shaded by how much you did, a dot when you hit your protein goal, current and longest streak, a 30-day protein chart and your weakest weekday.
+- **Plan:** the full weekday and weekend timeline with tips (it follows your edited routine), the seven-day meal plan with recipes, a shopping list and batch-cooking tips.
+- **Settings:** edit your routine, meals and daily goals (protein, water, sleep), choose when a new day starts (default 4 am, so a late night still counts as the same day), light or dark look, add your routine to your phone's calendar as reminders (.ics), and download or restore a backup or a CSV for spreadsheets.
+- Swipe the Day view, or use ← → on a keyboard, to move between days. **T** jumps to today.
+
+Editing your plan doesn't change the scores of days you already logged.
+
+## Where your data is kept
+
+- **On your device** by default, in the browser's storage. Download a backup now and then.
+- **restful-api.dev sync (optional):** paste your API key in Settings → *Sync with restful-api.dev*. Each day is one record named `YYYY-MM-DD` in a collection of your own (default `daily-routine`), plus one `settings` record for your plan. Collections are tied to your restful-api.dev account, so anyone who has your API key can read and change them. The key is stored only in your browser on that device, never in this repo.
+- The free plan allows about 100 requests a day. The app saves a few seconds after your last tap, saves at most 20 days at a time, and stops at 80 a day, keeping changes on the device until the next day.
+- **Claude page copy:** inside Claude, days save to your Claude account instead.
+
+## Development
+
+No build step: `index.html` (the app), `plan.html` (the Plan tab), `sw.js` (offline cache), `manifest.webmanifest`, `icons/`, `fonts/`.
+
+- **Tests:** `npm i --no-save playwright @axe-core/playwright && npx playwright install chromium && node tests/e2e.mjs` checks the manifest and icons, the service worker and offline use, the back button, plan editing, backup, accessibility (axe) and writes the screenshots to `shots/`.
+- **Deploy:** every push runs the tests in GitHub Actions; pushes to `main` deploy to GitHub Pages. The deploy stamps the commit id into `sw.js`, so installed apps get each new version.
+- **Icons:** `python3 tools/make-icons.py` redraws all icon sizes (any, maskable, Apple touch, favicons) from one design.
+- **Font:** Schibsted Grotesk, self-hosted, under the SIL Open Font License 1.1.
