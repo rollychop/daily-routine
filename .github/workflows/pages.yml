@@ -1,8 +1,7 @@
-name: Deploy to GitHub Pages
+name: Test and deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -11,21 +10,51 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and axe
+        run: |
+          npm init -y > /dev/null
+          npm i --no-save playwright@1.49.1 @axe-core/playwright@4.10.1
+          npx playwright install --with-deps chromium
+      - name: Run end-to-end checks and take screenshots
+        run: node tests/e2e.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots/
+          if-no-files-found: ignore
+
   deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: shots
+          path: shots
       - name: Collect site files
         run: |
           mkdir _site
-          cp index.html plan.html .nojekyll _site/
+          cp -r index.html plan.html sw.js manifest.webmanifest favicon.svg icons shots .nojekyll _site/
+          # a new cache name for every deploy, so installed apps pick up the update
+          sed -i "s/__BUILD__/${GITHUB_SHA::12}/" _site/sw.js
+          grep -q "${GITHUB_SHA::12}" _site/sw.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

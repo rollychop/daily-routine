@@ -1,0 +1,163 @@
+// End-to-end checks in real Chromium, run by GitHub Actions before each deploy.
+// Also writes the screenshots used in the README and the app's install sheet (shots/).
+// Run locally: npm i --no-save playwright @axe-core/playwright && npx playwright install chromium && node tests/e2e.mjs
+import { chromium } from 'playwright';
+import AxeBuilder from '@axe-core/playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(root, path.normalize(p));
+  if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('nf'); }
+  res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise(r => server.listen(4173, '127.0.0.1', r));
+const URL0 = 'http://127.0.0.1:4173/';
+process.chdir(root);
+fs.mkdirSync('shots', { recursive: true });
+
+let failed = 0;
+const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed++; };
+const browser = await chromium.launch();
+const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, timezoneId: 'Asia/Kolkata', locale: 'en-IN' };
+
+function watch(page, errors) {
+  page.on('pageerror', e => errors.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.(googleapis|gstatic)/.test(m.text())) errors.push('console: ' + m.text()); });
+}
+
+// ---------- 1. PWA: manifest, icons, service worker, offline ----------
+{
+  const ctx = await browser.newContext(phone);
+  const page = await ctx.newPage();
+  const errors = []; watch(page, errors);
+  await page.goto(URL0);
+  const man = await (await page.request.get(URL0 + 'manifest.webmanifest')).json();
+  ok(man.name && man.short_name && man.start_url && man.display === 'standalone', 'manifest has name, start_url, standalone');
+  for (const ic of man.icons) {
+    const r = await page.request.get(URL0 + ic.src);
+    ok(r.ok(), 'icon loads: ' + ic.src);
+  }
+  ok(man.icons.some(i => i.purpose === 'maskable' && i.sizes === '512x512'), 'maskable 512 icon');
+  ok((await page.request.get(URL0 + 'icons/apple-touch-icon.png')).ok(), 'apple touch icon loads');
+  const swOk = await page.evaluate(async () => { const r = await navigator.serviceWorker.ready; return !!r.active; });
+  ok(swOk, 'service worker active');
+  await page.reload(); // now controlled by the service worker
+  ok(await page.evaluate(() => !!navigator.serviceWorker.controller), 'page controlled by service worker');
+
+  // tick the first block, then check it survives offline reload
+  await page.locator('#rl .rb').first().click();
+  ok(await page.locator('#rl .rb').first().getAttribute('data-v') === 'd', 'first block marked done');
+  await ctx.setOffline(true);
+  await page.reload();
+  ok(await page.locator('#rl .rb').count() >= 1, 'app opens offline');
+  ok(await page.locator('#rl .rb').first().getAttribute('data-v') === 'd', 'ticked block still there offline');
+  await page.locator('#tab-plan').click();
+  const fr = page.frameLocator('#pfr');
+  await fr.locator('body').waitFor();
+  ok((await fr.locator('body').innerText()).length > 200, 'Plan tab opens offline');
+  await page.locator('#pback').click();
+  await ctx.setOffline(false);
+  ok(errors.length === 0, 'no page errors: ' + errors.join(' | '));
+  await ctx.close();
+}
+
+// ---------- 2. Features: edit plan, targets, backup, theme ----------
+{
+  const ctx = await browser.newContext({ ...phone, acceptDownloads: true });
+  const page = await ctx.newPage();
+  const errors = []; watch(page, errors);
+  await page.goto(URL0);
+  await page.locator('#tab-set').click();
+  await page.locator('#tp').fill('110'); await page.locator('#tp').blur();
+  await page.locator('#tw').fill('10'); await page.locator('#tw').blur();
+  ok(await page.locator('#cups .cup').count() === 10, 'water target changes glasses');
+  await page.locator('#edb').click();
+  await page.locator('#eadd').click();
+  const nm = page.locator('#elist .eb').last().locator('[data-f=name]');
+  await nm.fill('Read 20 pages'); await nm.blur();
+  await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+  const day = await page.evaluate(() => new Date().getDay());
+  if (day >= 1 && day <= 5) ok(await page.locator('#rl .rb', { hasText: 'Read 20 pages' }).count() === 1, 'new block shows on the day');
+  ok((await page.locator('#pt').innerText()).includes('of 110 g'), 'protein target used');
+  await page.locator('#tab-set').click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#dlb').click()]);
+  const j = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+  ok(j.app === 'daily-routine' && j.settings && j.settings.targets.protein === 110, 'backup file has plan and targets');
+  await page.locator('#thm [data-t=dark]').click();
+  ok(await page.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'dark theme applies');
+  const axe = await new AxeBuilder({ page }).disableRules(['color-contrast']).analyze();
+  const bad = axe.violations.filter(v => v.impact === 'critical' || v.impact === 'serious');
+  for (const v of axe.violations) console.log(`  axe ${v.impact}: ${v.id} (${v.nodes.length})`);
+  ok(bad.length === 0, 'no serious accessibility problems in Settings');
+  await page.keyboard.press('Escape');
+  const axe2 = await new AxeBuilder({ page }).analyze();
+  for (const v of axe2.violations) console.log(`  axe day ${v.impact}: ${v.id} (${v.nodes.length}) ${v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(', ')}`);
+  ok(axe2.violations.filter(v => v.impact === 'critical').length === 0, 'no critical accessibility problems on Day');
+  ok(errors.length === 0, 'no page errors: ' + errors.join(' | '));
+  await ctx.close();
+}
+
+// ---------- 3. Screenshots with sample data (not anyone's real data) ----------
+const seed = () => {
+  const key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const days = {}; let s = 7;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const now = new Date();
+  for (let i = 1; i <= 24; i++) {
+    const d = new Date(now); d.setDate(d.getDate() - i);
+    if (rnd() < 0.12) continue;
+    const blocks = {}; for (let b = 0; b < 8; b++) { const x = rnd(); if (x < 0.72) blocks[b] = 'd'; else if (x < 0.82) blocks[b] = 's'; }
+    const meals = [0, 1, 2, 3].map(() => rnd() < 0.8 ? 1 : 0);
+    days[key(d)] = { date: key(d), blocks, meals, water: 3 + Math.floor(rnd() * 6), sleep: 6 + Math.round(rnd() * 4) / 2, energy: Math.floor(rnd() * 5), weight: Math.round((74 - i * 0.05 + rnd() * 0.6) * 10) / 10, extra: rnd() < 0.3 ? 10 : 0, note: '', updated: d.getTime() };
+  }
+  const t = key(now);
+  days[t] = { date: t, blocks: { 0: 'd', 1: 'd', 2: 'd' }, meals: [1, 0, 0, 0], water: 3, sleep: 7.5, energy: 3, weight: 72.8, extra: 0, note: 'Good start. Walked 4 km.', updated: Date.now() };
+  localStorage.setItem('dr-days-v1', JSON.stringify(days));
+  localStorage.setItem('dr-inst-hide', JSON.stringify(Date.now() + 864e5));
+};
+async function shots(theme) {
+  const ctx = await browser.newContext({ ...phone, colorScheme: theme });
+  const page = await ctx.newPage();
+  await page.clock.setFixedTime(new Date('2026-12-17T10:20:00+05:30'));
+  await page.addInitScript(seed);
+  await page.goto(URL0);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `shots/day-${theme}.png` });
+  await page.locator('#tab-cal').click(); await page.waitForTimeout(200);
+  await page.screenshot({ path: `shots/calendar-${theme}.png` });
+  if (theme === 'light') {
+    await page.locator('#tab-set').click(); await page.waitForTimeout(400);
+    await page.screenshot({ path: 'shots/settings-light.png' });
+    await page.locator('#edb').click(); await page.waitForTimeout(400);
+    await page.screenshot({ path: 'shots/edit-light.png' });
+    await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+    await page.locator('#tab-plan').click(); await page.waitForTimeout(800);
+    await page.screenshot({ path: 'shots/plan-light.png' });
+  }
+  await ctx.close();
+  if (theme === 'light') {
+    const w = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, timezoneId: 'Asia/Kolkata', locale: 'en-IN' });
+    const p = await w.newPage();
+    await p.clock.setFixedTime(new Date('2026-12-17T10:20:00+05:30'));
+    await p.addInitScript(seed);
+    await p.goto(URL0); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(400);
+    await p.screenshot({ path: 'shots/wide-light.png' });
+    await w.close();
+  }
+}
+await shots('light');
+await shots('dark');
+ok(fs.existsSync(path.join(root, 'shots/day-light.png')), 'screenshots written');
+
+await browser.close();
+server.close();
+console.log(failed ? `${failed} check(s) failed` : 'All checks passed');
+process.exit(failed ? 1 : 0);
