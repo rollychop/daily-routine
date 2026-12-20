@@ -12,7 +12,7 @@ YEL = (255, 197, 49)
 # (degrees of the ring, colour) clockwise from the top: a stylised day, not to scale
 SEGS = [(40, (76, 193, 124)),    # walk
         (25, (242, 176, 42)),    # breakfast
-        (70, (255, 106, 79)),    # apps
+        (70, (236, 116, 176)),   # apps
         (105, (90, 140, 240)),   # work shift
         (30, (201, 183, 159)),   # wind down
         (90, (154, 146, 214))]   # sleep

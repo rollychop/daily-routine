@@ -19,8 +19,8 @@
 --deep:light-dark(#231c16,#0d0a06);
 --card:light-dark(#fff6dd,#231b11);
 --line:light-dark(#efe3c8,#3a2f20);
---acc:#e2412b;
---sleep:light-dark(#3d3758,#8a82b8);--move:#3c9a5f;--apps:#e2412b;--cook:light-dark(#d98e00,#f2b02a);--rest:light-dark(#b7a48f,#8f7d68);--job:#3b6fd8;--free:#1fa69a;
+--acc:light-dark(#1c1814,#fbf1dc);--hot:#e2412b;
+--sleep:light-dark(#3d3758,#8a82b8);--move:#3c9a5f;--apps:light-dark(#b8357a,#ec74b0);--cook:light-dark(#d98e00,#f2b02a);--rest:light-dark(#b7a48f,#8f7d68);--job:#3b6fd8;--free:#1fa69a;
 --nav:light-dark(rgba(255,255,255,.94),rgba(22,18,13,.94));
 --sb:env(safe-area-inset-bottom,0px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -76,15 +76,16 @@ section+section{margin-top:26px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 /* timeline */
 .tl{position:relative;margin-top:16px;display:grid;gap:6px}
-.blk{display:grid;grid-template-columns:52px 6px minmax(0,1fr) 20px;gap:12px;align-items:stretch;width:100%;text-align:left;border:0;background:transparent;padding:0;min-height:52px}
+.tl{gap:0!important;border-top:1px solid var(--line)}
+.blk{position:relative;display:grid;grid-template-columns:52px 6px minmax(0,1fr) 20px;gap:12px;align-items:stretch;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;padding:0;min-height:52px}
 .blk .t{font-size:14px;font-weight:700;padding-top:10px;font-variant-numeric:tabular-nums}
 .blk .bar{border-radius:3px}
-.blk .c{background:var(--card);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;justify-content:center}
-.blk .c b{font-weight:700}
+.blk .c{padding:10px 0;display:flex;flex-direction:column;justify-content:flex-start}
+.blk .c b{font-weight:700;text-wrap:balance}
 .blk .c span{font-size:13px;color:var(--mut)}
-.blk.on .c{outline:3px solid var(--acc)}
+.blk.on{background:color-mix(in srgb,var(--ink) 5%,transparent)}.blk.on::before{content:"";position:absolute;left:-10px;top:10px;bottom:10px;width:4px;border-radius:2px;background:var(--ink)}
 .blk .ch{align-self:center;color:var(--mut)}
-.badge{display:inline-block;font-size:12px;font-weight:700;background:var(--acc);color:#fff;border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:1px}
+.badge{display:inline-block;font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:1px}
 .totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
 .totals div{background:var(--card);border-radius:16px;padding:12px}
 .totals b{display:block;font-size:24px;font-weight:800;line-height:1.1}
@@ -169,7 +170,7 @@ nav.tabs a[aria-current=page] svg{color:var(--acc)}
 .note b{color:var(--acc)}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .btn{min-height:52px;border-radius:16px;border:0;font-weight:700;font-size:16px;background:var(--card)}
-.btn.pri{background:var(--acc);color:#fff}
+.btn.pri{background:var(--ink);color:var(--bg)}
 .btn.pri.done{background:var(--move)}
 .btn[disabled]{opacity:.4;cursor:default}
 .sh-k{font-size:14px;color:var(--mut);font-weight:500}
@@ -326,6 +327,11 @@ let now=new Date();
 /* the day starts at the hour set in the Daily log (default 4 am), so 1 am still counts as yesterday */
 const dayStartH=()=>{try{const t=(JSON.parse(localStorage.getItem('dr-settings')||'{}')||{}).targets||{};return typeof t.dayStart==='number'?t.dayStart:4}catch(e){return 4}};
 const dIdx=()=>(new Date(now.getTime()-dayStartH()*3600e3).getDay()+6)%7;
+/* use the routine as edited in the Daily log; keep this page's tips where the block is still the same kind */
+try{const st=JSON.parse(localStorage.getItem('dr-settings')||'null'),h=dayStartH()*60,mm=t=>{const[x,y]=t.split(':');return +x*60+ +y},e=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),TM=/^([01]?\d|2[0-3]):[0-5]\d$/;
+if(st&&st.plans)for(const k of ['wk','we']){const a=st.plans[k];if(!Array.isArray(a)||!a.length)continue;const base=plans[k];
+const out=a.filter(b=>b&&TM.test(b.from)&&TM.test(b.to)).map(b=>{const d=/^\d+$/.test(String(b.id))?base[+b.id]:null,same=d&&d[2]===b.cat;return[b.from,b.to,C[b.cat]?b.cat:'rest',e(b.name||'Untitled').slice(0,80),same?d[4]:'',same?d[5]:[]]}).sort((x,y)=>((mm(x[0])-h+1440)%1440)-((mm(y[0])-h+1440)%1440));
+if(out.length)plans[k]=out}}catch(err){}
 const nowM=()=>now.getHours()*60+now.getMinutes();
 const dkey=()=>'rm-eaten-'+now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate();
 const isWe=()=>dIdx()>=5;
@@ -456,7 +462,7 @@ cur={t:'b',pk,i};
 const x=plans[pk][i],live=(pk==='we')===isWe()&&inBlock(x);
 const html=`<div class="stats"><div><b>${x[0]}</b><span>starts</span></div><div><b>${x[1]}</b><span>ends</span></div><div><b>${hrs(dur(x))}</b><span>${live?hrs(dur(x)-elapsed(x))+' left':'long'}</span></div></div>
 <p class="note" style="border-left:6px solid ${C[x[2]]}">${CN[x[2]]}${x[4]?' · '+x[4]:''}</p>
-<h3>How to make it work</h3><ol class="steps">${x[5].map(t=>`<li><span>${t}</span></li>`).join('')}</ol>
+${x[5].length?`<h3>How to make it work</h3><ol class="steps">${x[5].map(t=>`<li><span>${t}</span></li>`).join('')}</ol>`:''}
 ${x[2]==='cook'||x[2]==='rest'&&/dinner|Lunch/.test(x[3])?`<button class="btn pri" type="button" id="seem" style="width:100%">See today’s meals</button>`:''}`;
 open(html,(pk==='wk'?'Weekday':'Weekend')+(live?' · happening now':''),x[3]);
 const b=$('seem');if(b)b.onclick=()=>{close();if(document.documentElement.classList.contains('framed'))location.replace('#routine');else location.hash='today'};
