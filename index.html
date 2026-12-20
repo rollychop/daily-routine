@@ -37,8 +37,8 @@
 --rulerink:#2a2412;
 --danger:light-dark(#b83a26,#ff8a73);
 --inv:light-dark(#86d3b1,#1d5a43);
---move:light-dark(#5f8068,#8db59a);--cook:light-dark(#b8644a,#d88a6e);--apps:light-dark(#5c6a84,#93a3c2);--job:light-dark(#a3a8a4,#5c6466);--rest:light-dark(#86928b,#6b7a73);--free:light-dark(#3a7a5f,#4e9f7e);--sleep:light-dark(#2b2e30,#d9dad4);
---h0:var(--fill);--h1:light-dark(#bcdccb,#234d3e);--h2:light-dark(#8cc3a7,#2e5e4b);--h3:light-dark(#3a7a5f,#4e9f7e);--h4:light-dark(#1d5a43,#86d3b1);
+--move:light-dark(#5f8068,#8db59a);--cook:light-dark(#b8644a,#d88a6e);--apps:light-dark(#5c6a84,#93a3c2);--job:light-dark(#8a908c,#6e7779);--rest:light-dark(#86928b,#6b7a73);--free:light-dark(#3a7a5f,#4e9f7e);--sleep:light-dark(#2b2e30,#d9dad4);
+--h0:var(--fill);--h1:light-dark(#bcdccb,#234d3e);--h2:light-dark(#8cc3a7,#3a7560);--h3:light-dark(#3a7a5f,#4e9f7e);--h4:light-dark(#1d5a43,#86d3b1);
 --r1:10px;--r2:14px;--r3:22px;
 --sb:env(safe-area-inset-bottom,0px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -147,7 +147,7 @@ main{display:grid;gap:16px;padding-top:16px}
 .row .lab b{color:var(--ink);font-weight:500;font-size:13px}
 .lnk{border:0;background:transparent;color:var(--acc);font-weight:500;font-size:13px;min-height:48px;padding:0 8px;border-radius:var(--r1)}
 .cups{display:grid;grid-template-columns:repeat(var(--n,8),minmax(0,1fr));gap:6px}
-.cup{border:1.5px solid color-mix(in srgb,var(--acc) 70%,transparent);background:var(--card);border-radius:6px 6px 10px 10px;min-height:44px;padding:0}
+.cup{border:1.5px solid color-mix(in srgb,var(--acc) 70%,transparent);background:var(--card);border-radius:6px 6px 10px 10px;min-height:48px;padding:0}
 .cup[aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
 @media(max-width:420px){.cups{grid-template-columns:repeat(var(--m,4),minmax(0,1fr))}}
 .step{display:flex;align-items:center;gap:8px}
@@ -163,7 +163,7 @@ main{display:grid;gap:16px;padding-top:16px}
 .wt{display:flex;align-items:center;gap:10px}
 .wt input,textarea,.fld input,.fld select{border:0;border-radius:var(--r1);background:var(--fill);box-shadow:inset 0 -1px 0 var(--mut);color:var(--ink)}
 .wt{width:10em;background:var(--fill);border-radius:var(--r1);box-shadow:inset 0 -1px 0 var(--mut);padding:0 14px 0 0;gap:6px}.wt:focus-within{box-shadow:inset 0 -2px 0 var(--acc)}
-.wt input{flex:1;width:100%;min-height:48px;padding:0 0 0 14px;font-size:17px;font-weight:500;background:transparent;box-shadow:none!important}
+.wt input{flex:1;width:100%;min-height:48px;padding:0 0 0 14px;font-size:16px;font-weight:400;background:transparent;box-shadow:none!important}
 .wt input:focus,textarea:focus,.fld input:focus,.fld select:focus{outline:none;box-shadow:inset 0 -2px 0 var(--acc)}
 .wt span{color:var(--mut);font-size:13px}
 textarea{width:100%;min-height:104px;padding:12px 14px;font-size:16px;line-height:22px;resize:vertical}
@@ -197,8 +197,8 @@ textarea{width:100%;min-height:104px;padding:12px 14px;font-size:16px;line-heigh
 .st b{display:block;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.3px}
 .st span{font-size:13px;line-height:18px;color:var(--mut)}
 .st div:first-child{grid-column:1/-1;padding-bottom:14px}
+.st div:first-child .ruler{margin-top:10px}
 .st div:first-child b{font-size:40px;line-height:46px;letter-spacing:-.8px}
-.st div:first-child::after{content:"";display:block;height:10px;border-radius:3px;margin-top:10px;--tick:color-mix(in srgb,var(--rulerink) 60%,transparent);background:repeating-linear-gradient(90deg,transparent 0 39px,var(--tick) 39px 40px) 0 0/100% 100% no-repeat,repeating-linear-gradient(90deg,transparent 0 19px,var(--tick) 19px 20px) 0 0/100% 65% no-repeat,repeating-linear-gradient(90deg,transparent 0 4px,var(--tick) 4px 5px) 0 0/100% 35% no-repeat,var(--ruler)}
 .chart{padding:12px 14px 8px}
 .chart svg{display:block;width:100%;height:110px}
 .chart .cl{display:flex;justify-content:space-between;font-size:13px;line-height:18px;color:var(--mut);margin-top:4px}
@@ -214,7 +214,7 @@ textarea{width:100%;min-height:104px;padding:12px 14px;font-size:16px;line-heigh
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--sb)}
 nav.tabs div{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 nav.tabs button{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0 10px;font-size:13px;line-height:16px;font-weight:500;color:var(--mut);min-height:64px}
-nav.tabs svg{width:22px;height:22px;padding:5px 20px;box-sizing:content-box;border-radius:16px;transition:background .2s}
+nav.tabs svg{width:22px;height:22px;padding:5px 16px;box-sizing:content-box;border-radius:16px;transition:background .2s}
 nav.tabs button[aria-current=page]{color:var(--ink);font-weight:600}
 nav.tabs button[aria-current=page] svg{color:var(--acc);background:var(--accs)}
 @media(min-width:960px){nav.tabs{display:none}body{padding-bottom:32px}.dsk{display:inline-flex;align-items:center}.cd{aspect-ratio:1.35/1}}
@@ -253,8 +253,11 @@ body.plan #v-plan{display:block;position:fixed;inset:0;z-index:30;background:var
 .btn:active{background:color-mix(in srgb,var(--fill) 70%,var(--mut))}
 .btn.pri{background:var(--acc);color:var(--onacc)}
 .btn.pri:active{background:color-mix(in srgb,var(--acc) 85%,transparent)}
+.btn.gh{background:transparent;color:var(--danger)}
+.btn.gh:hover{background:var(--fill)}
 .btn:disabled{background:var(--fill);color:var(--mut);cursor:default}
 .msg{font-size:13px;line-height:18px;margin-top:8px;min-height:18px}
+.msg:empty{min-height:0;margin:0}
 .mode{padding:12px 16px;color:var(--mut);font-size:13px;line-height:18px}
 .mode b{display:block;font-size:16px;line-height:22px;font-weight:500;color:var(--ink);margin-bottom:2px}
 .tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end;margin-top:0}
@@ -519,7 +522,7 @@ function keepFocus(fn){const a=document.activeElement;let sel0=null;if(a&&a!==do
 /* header + week strip */
 function head(){
 const d=fromKey(sel),isT=sel===T,t=kept(sel,rec(sel));
-$('hk').textContent=isT?'Today, '+(kind(sel)==='we'?'weekend':'weekday'):(sel<T?'Looking back':'Planning ahead');
+$('hk').textContent=isT?'Today is a '+(kind(sel)==='we'?'weekend':'weekday')+' day':(sel<T?'Looking back':'Planning ahead');
 $('hd').textContent=d.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'});
 $('hn').textContent=t.dn+' of '+t.n;$('hbar').style.width=(t.dn/t.n*100).toFixed(1)+'%';
 const s=streak();$('hst').textContent=s?plural(s,'day')+' in a row':'';
@@ -570,7 +573,7 @@ const wts=ks.map(k=>days[k].weight).filter(v=>v!=null);
 const hit=ks.filter(k=>prot(k)>=PT).length;
 const items=[[avg+'%','done on average, '+plural(ks.length,'day')+' logged in '+MN[mo]],[streak()+'','current streak'],[best()+'','longest streak'],[ap+' g','protein a day, goal hit '+plural(hit,'time')],[as+(sl.length?' h':''),'sleep a night, target '+S.targets.sleep]];
 if(wts.length){const ch=wts[wts.length-1]-wts[0];items.push([wts[wts.length-1]+' kg',wts.length>1?(ch>0?'+':ch<0?'−':'±')+Math.abs(ch).toFixed(1)+' kg this month':'last weight logged'])}
-$('st').innerHTML=ks.length?items.map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join(''):'<p class="empty" style="grid-column:1/-1">Nothing logged in '+MN[mo]+' yet. Tick a few blocks on any day and it shows up here.</p>';
+$('st').innerHTML=ks.length?items.map((x,i)=>`<div><b>${x[0]}</b><span>${x[1]}</span>${i?'':`<span class="ruler" aria-hidden="true"><i style="width:${Math.min(100,avg)}%"></i></span>`}</div>`).join(''):'<p class="empty" style="grid-column:1/-1">Nothing logged in '+MN[mo]+' yet. Tick a few blocks on any day and it shows up here.</p>';
 chart();
 const by=DN.map(()=>[]);for(const k in days){const sc=score(k);if(sc!=null&&k<=T)by[wi(fromKey(k))].push(sc)}
 const av=by.map(a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null),lo=Math.min(...av.filter(v=>v!=null));
@@ -776,12 +779,12 @@ if(et==='ml'){
 $('ehint').textContent='Four meals for each day of the week. Protein is in grams; a rough estimate is fine.';
 const ms=S.meals[emd];
 $('elist').innerHTML='<div class="dsel" role="group" aria-label="Day of the week">'+DN.map((n,i)=>`<button type="button" data-d="${i}" aria-pressed="${i===emd}" aria-label="${DL[i]}">${n}</button>`).join('')+'</div>'+ms.map((x,j)=>`<div class="eb"><div class="mr"><label class="fld" style="margin:0">${slot[j]}<input data-mf="name" data-j="${j}" type="text" maxlength="60" value="${esc(x.name)}" autocomplete="off"></label><label class="fld" style="margin:0">Protein (g)<input data-mf="g" data-j="${j}" type="number" inputmode="numeric" min="0" max="200" value="${x.g}"></label></div></div>`).join('');
-$('ebtns').innerHTML=`<button class="btn" type="button" id="ecopy">Use ${DL[emd]}’s meals every day</button><button class="btn" type="button" id="ereset">Reset meals to the original</button>`;
+$('ebtns').innerHTML=`<button class="btn" type="button" id="ecopy">Use ${DL[emd]}’s meals every day</button><button class="btn gh" type="button" id="ereset">Reset meals to the original</button>`;
 }else{
 const p=sorted(S.plans[et]);
 $('ehint').textContent=(et==='wk'?'Monday to Friday':'Saturday and Sunday')+'. Tap a block to change it. Blocks sort by start time; work blocks don’t count toward your score.';
 $('elist').innerHTML=p.map(x=>`<details class="eb" data-id="${esc(x.id)}"${eOpen.has(x.id)?' open':''}><summary><span class="bar" style="background:${C[x.cat]}"></span><span class="tm">${x.from}\u2009–\u2009${x.to}</span><span class="nm">${esc(x.name)}</span><span class="ch" aria-hidden="true">›</span></summary><div class="bdy"><label class="fld">Name<input data-f="name" type="text" maxlength="60" value="${esc(x.name)}" autocomplete="off"></label><div class="r1"><label class="fld">Starts<input data-f="from" type="time" value="${x.from}"></label><label class="fld">Ends<input data-f="to" type="time" value="${x.to}"></label></div><label class="fld">Kind<select data-f="cat">${CATS.map(c=>`<option value="${c[0]}"${c[0]===x.cat?' selected':''}>${c[1]}</option>`).join('')}</select></label><div class="r3"><button class="del" type="button" data-a="rm"${p.length>1?'':' disabled'}>Delete block</button></div></div></details>`).join('');
-$('ebtns').innerHTML=`<button class="btn pri" type="button" id="eadd"${p.length>=MAXB?' disabled':''}>Add a block</button><button class="btn" type="button" id="ereset">Reset to the original plan</button>`;
+$('ebtns').innerHTML=`<button class="btn pri" type="button" id="eadd"${p.length>=MAXB?' disabled':''}>Add a block</button><button class="btn gh" type="button" id="ereset">Reset to the original plan</button>`;
 }
 }
 function undoable(msg){const snap=clone({plans:S.plans,meals:S.meals});return()=>toast(msg,'Undo',()=>{setS(s=>{s.plans=clone(snap.plans);s.meals=clone(snap.meals)});$('emsg').textContent='Undone.'},7000)}

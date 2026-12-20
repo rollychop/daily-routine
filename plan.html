@@ -28,7 +28,7 @@
 --ruler:light-dark(#f7cb3c,#f2c53a);
 --rulerink:#2a2412;
 --hero:var(--accs);
---move:light-dark(#5f8068,#8db59a);--cook:light-dark(#b8644a,#d88a6e);--apps:light-dark(#5c6a84,#93a3c2);--job:light-dark(#a3a8a4,#5c6466);--rest:light-dark(#86928b,#6b7a73);--free:light-dark(#3a7a5f,#4e9f7e);--sleep:light-dark(#2b2e30,#d9dad4);
+--move:light-dark(#5f8068,#8db59a);--cook:light-dark(#b8644a,#d88a6e);--apps:light-dark(#5c6a84,#93a3c2);--job:light-dark(#8a908c,#6e7779);--rest:light-dark(#86928b,#6b7a73);--free:light-dark(#3a7a5f,#4e9f7e);--sleep:light-dark(#2b2e30,#d9dad4);
 --r1:10px;--r2:14px;--r3:22px;
 --sb:env(safe-area-inset-bottom,0px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -179,7 +179,7 @@ nav.tabs a[aria-current=page] svg{color:var(--acc);background:var(--accs)}
 .stats b.p{color:var(--acc)}
 .stats span{font-size:13px;line-height:18px;color:var(--mut)}
 .ing{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 16px;padding:0;list-style:none}
-.ing li{background:var(--card);border:1px solid color-mix(in srgb,var(--mut) 70%,transparent);border-radius:18px;padding:6px 12px;font-size:13px;line-height:18px;font-weight:500}
+.ing li{background:var(--fill);border:0;border-radius:18px;padding:6px 12px;font-size:13px;line-height:18px;font-weight:500}
 .steps{margin:8px 0 16px;padding:0;list-style:none;counter-reset:s;display:grid;gap:10px}
 .steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;counter-increment:s}
 .steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--accs);color:var(--acc);display:grid;place-items:center;font-weight:600;font-size:13px}
@@ -199,7 +199,7 @@ nav.tabs a[aria-current=page] svg{color:var(--acc);background:var(--accs)}
 <header class="top">
 <p class="d" id="hdate">Your day</p>
 <h1 id="hday">Today</h1>
-<span class="pill" id="hpill">Weekday</span>
+<span class="pill" id="hpill">Weekday</span> <span class="pill" id="hpill2" hidden>Chicken day</span>
 </header>
 
 <main>
@@ -210,7 +210,7 @@ nav.tabs a[aria-current=page] svg{color:var(--acc);background:var(--accs)}
 <section>
 <div class="sec-h"><h2>Protein today</h2></div>
 <div class="pring">
-<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="pr" cx="60" cy="60" r="50" fill="none" stroke="var(--acc)" stroke-width="14" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="0 400"/><text id="prt" x="60" y="66" text-anchor="middle" font-size="22" font-weight="600" fill="currentColor" font-family="Rubik,sans-serif">0%</text></svg>
+<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="pr" cx="60" cy="60" r="50" fill="none" stroke="var(--acc)" stroke-width="14" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="0 400"/><text id="prt" x="60" y="66" text-anchor="middle" font-size="22" font-weight="600" fill="currentColor" font-family="inherit">0%</text></svg>
 <div><b id="pg">0 g</b><p class="mut" id="pgt">Tap a meal, then mark it eaten.</p></div>
 </div>
 </section>
@@ -338,6 +338,7 @@ const m=s=>{const[a,b]=s.split(':');return +a*60+ +b};
 const dur=x=>{let d=m(x[1])-m(x[0]);if(d<=0)d+=1440;return d};
 const hrs=n=>{const h=Math.floor(n/60),r=n%60;return !h?r+' min':r?h+' h '+r+' min':h+' h'};
 const hm=s=>String(s).padStart(5,'0');
+const tm=s=>/^\d{1,2}:\d\d$/.test(s)?hm(s):s;
 const sum=(p,c)=>p.filter(x=>x[2]===c).reduce((t,x)=>t+dur(x),0);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -361,8 +362,8 @@ let eaten=store.get(dkey(),[]);
 /* header */
 function head(){
 $('hday').textContent=days[dIdx()];
-$('hdate').textContent=now.toLocaleDateString('en-IN',{day:'numeric',month:'long'})+' · '+now.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
-$('hpill').textContent=(isWe()?'Weekend':'Weekday')+(week[dIdx()][0]?' · chicken day':'');
+$('hdate').textContent=now.toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+$('hpill').textContent=isWe()?'Weekend':'Weekday';$('hpill2').hidden=!week[dIdx()][0];
 }
 
 /* today */
@@ -376,7 +377,7 @@ $('tmeals').innerHTML=rows(dIdx(),true);
 ring();
 }
 function rows(d,mark){
-return week[d][1].map((x,j)=>{const done=mark&&eaten.includes(j);return `<button class="mrow${done?' done':''}" type="button" data-m="${d}:${j}"><span class="ic">${icons[j]}</span><span><span class="w">${slot[j]}, ${slotT[j][0]}${done?'<span class="tick">Eaten</span>':''}</span><span class="n">${R[x[0]][0]}</span></span><span class="g">${x[1]} g<small>protein</small></span></button>`}).join('');
+return week[d][1].map((x,j)=>{const done=mark&&eaten.includes(j);return `<button class="mrow${done?' done':''}" type="button" data-m="${d}:${j}"><span class="ic">${icons[j]}</span><span><span class="w">${slot[j]}, ${tm(slotT[j][0])}${done?'<span class="tick">Eaten</span>':''}</span><span class="n">${R[x[0]][0]}</span></span><span class="g">${x[1]} g<small>protein</small></span></button>`}).join('');
 }
 function ring(){
 const d=dIdx(),t=tot(d),g=week[d][1].reduce((s,x,j)=>s+(eaten.includes(j)?x[1]:0),0);
@@ -394,7 +395,7 @@ const p=plans[rp],live=(rp==='we')===isWe();
 $('rWk').setAttribute('aria-pressed',rp==='wk');$('rWe').setAttribute('aria-pressed',rp==='we');
 const ap=sum(p,'apps');
 $('rtot').innerHTML=[[hrs(ap),'on your apps'],[hrs(sum(p,'sleep')),'of sleep'],[rp==='wk'?hrs(sum(p,'job')):hrs(sum(p,'free')),rp==='wk'?'work shift':'free time']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
-$('tl').innerHTML=p.map((x,i)=>{const on=live&&inBlock(x),h=Math.max(52,Math.min(150,dur(x)/3.2));return `<button class="blk${on?' on':''}" type="button" data-b="${rp}:${i}" style="min-height:${h}px"><span class="t">${hm(x[0])}</span><span class="bar" style="background:${C[x[2]]}"></span><span class="c"><b>${x[3]}${on?'<span class="badge">Now</span>':''}</b><span>${hrs(dur(x))}</span>${x[4]?'<span>'+x[4]+'</span>':''}</span><span class="ch" aria-hidden="true"></span></button>`}).join('');
+$('tl').innerHTML=p.map((x,i)=>{const on=live&&inBlock(x),h=Math.max(52,Math.min(88,dur(x)/3.2));return `<button class="blk${on?' on':''}" type="button" data-b="${rp}:${i}" style="min-height:${h}px"><span class="t">${hm(x[0])}</span><span class="bar" style="background:${C[x[2]]}"></span><span class="c"><b>${x[3]}${on?'<span class="badge">Now</span>':''}</b><span>${hrs(dur(x))}</span>${x[4]?'<span>'+x[4]+'</span>':''}</span><span class="ch" aria-hidden="true"></span></button>`}).join('');
 }
 $('rWk').onclick=()=>{rp='wk';routine()};$('rWe').onclick=()=>{rp='we';routine()};
 
@@ -442,7 +443,7 @@ const egg=/egg|bhurji|omelette|oats|chilla/.test(key+R[key][0].toLowerCase());
 const meat=/chicken|pulao/.test(key);
 const fill=meat?'#c4552d':/soya/.test(key)?'#a8682f':/paneer/.test(key)?'#f3ead2':/rajma/.test(key)?'#8d2f25':/chana|chole/.test(key)?'#b07a3c':/dal|khichdi/.test(key)?'#e6a92a':/sprout/.test(key)?'#8cbf4f':/peanut/.test(key)?'#c58b4c':'#e6a92a';
 let s=`<svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice"><rect width="360" height="150" fill="var(--hero)"/><circle cx="300" cy="22" r="60" fill="#fff" opacity=".18"/>`;
-s+=`<ellipse cx="180" cy="128" rx="120" ry="14" fill="#000" opacity=".12"/><ellipse cx="180" cy="104" rx="118" ry="36" fill="#f4f1ea"/><ellipse cx="180" cy="100" rx="96" ry="26" fill="#e9e4d8"/>`;
+s+=`<ellipse cx="180" cy="104" rx="118" ry="36" fill="#f4f1ea"/><ellipse cx="180" cy="100" rx="96" ry="26" fill="#e9e4d8"/>`;
 if(j===2){s+=`<rect x="226" y="50" width="44" height="54" rx="8" fill="#fbfbf8"/><rect x="226" y="62" width="44" height="42" rx="6" fill="#f2efe6"/><path d="M270 64h8a10 10 0 0 1 0 20h-8" fill="none" stroke="#fbfbf8" stroke-width="6"/>`}
 s+=`<ellipse cx="${j===2?150:200}" cy="96" rx="52" ry="18" fill="${fill}"/><ellipse cx="${j===2?140:190}" cy="90" rx="30" ry="7" fill="#fff" opacity=".22"/>`;
 if(egg)s+=`<ellipse cx="118" cy="98" rx="24" ry="12" fill="#fffdf6"/><circle cx="118" cy="97" r="7" fill="#f6b51e"/>`;
@@ -469,8 +470,8 @@ const html=`<div class="sart">${art(key,j)}</div>
 <h3>You need</h3><ul class="ing">${r[1].map(x=>`<li>${x}</li>`).join('')}</ul>
 <h3>Steps</h3><ol class="steps">${r[2].map(x=>`<li><span>${x}</span></li>`).join('')}</ol>
 <p class="note"><b>Tip:</b> ${r[5]}</p>
-<div class="acts">${today&&!document.documentElement.classList.contains('framed')?`<button class="btn pri${done?' done':''}" type="button" id="eat">${done?'Eaten ✓':'Mark as eaten'}</button>`:`<button class="btn" type="button" id="prev">Previous meal</button>`}<button class="btn" type="button" id="next">Next meal</button></div>`;
-open(html,days[d]+' · '+slot[j]+' · '+slotT[j][0],r[0]);
+<div class="acts">${today&&!document.documentElement.classList.contains('framed')?`<button class="btn pri${done?' done':''}" type="button" id="eat">${done?'Eaten':'Mark as eaten'}</button>`:`<button class="btn" type="button" id="prev">Previous meal</button>`}<button class="btn" type="button" id="next">Next meal</button></div>`;
+open(html,slot[j]+' on '+days[d]+(slotT[j][0]?', '+tm(slotT[j][0]):''),r[0]);
 if($('eat'))$('eat').onclick=()=>{eaten=eaten.includes(j)?eaten.filter(x=>x!==j):[...eaten,j];store.set(dkey(),eaten);today_refresh();mealSheet(d,j)};
 else $('prev').onclick=()=>{let nd=d,nj=j-1;if(nj<0){nj=3;nd=(d+6)%7}mealSheet(nd,nj)};
 $('next').onclick=()=>{let nd=d,nj=j+1;if(nj>3){nj=0;nd=(d+1)%7}mealSheet(nd,nj)};
@@ -479,11 +480,11 @@ function blockSheet(pk,i){
 cur={t:'b',pk,i};
 const x=plans[pk][i],live=(pk==='we')===isWe()&&inBlock(x);
 const html=`<div class="stats"><div><b>${hm(x[0])}</b><span>starts</span></div><div><b>${hm(x[1])}</b><span>ends</span></div><div><b>${hrs(dur(x))}</b><span>${live?hrs(dur(x)-elapsed(x))+' left':'long'}</span></div></div>
-<p class="note" style="border-left:6px solid ${C[x[2]]}">${CN[x[2]]}${x[4]?' · '+x[4]:''}</p>
+<p class="note"><span class="dot" style="display:inline-block;margin-right:8px;background:${C[x[2]]}"></span><b style="color:var(--ink)">${CN[x[2]]}</b>${x[4]?'<br>'+x[4]:''}</p>
 ${x[5].length?`<h3>How to make it work</h3><ol class="steps">${x[5].map(t=>`<li><span>${t}</span></li>`).join('')}</ol>`:''}
 ${x[2]==='cook'||x[2]==='rest'&&/dinner|Lunch/.test(x[3])?`<button class="btn pri" type="button" id="seem" style="width:100%">See today’s meals</button>`:''}`;
-open(html,(pk==='wk'?'Weekday':'Weekend')+(live?' · happening now':''),x[3]);
-const b=$('seem');if(b)b.onclick=()=>{close();if(document.documentElement.classList.contains('framed'))location.replace('#routine');else location.hash='today'};
+open(html,pk==='wk'?'Weekday':'Weekend',x[3]);if(live)$('skind').insertAdjacentHTML('beforeend','<span class="badge">Happening now</span>');
+const b=$('seem');if(b)b.onclick=()=>{close();if(document.documentElement.classList.contains('framed')){sel=dIdx();meals();location.replace('#meals')}else location.hash='today'};
 }
 $('sx').onclick=close;scrim.onclick=close;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sh.classList.contains('on'))close()});
