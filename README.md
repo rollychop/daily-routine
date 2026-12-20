@@ -47,4 +47,5 @@ No build step: `index.html` (the app), `plan.html` (the Plan tab), `sw.js` (offl
 - **Tests:** `npm i --no-save playwright @axe-core/playwright && npx playwright install chromium && node tests/e2e.mjs` checks the manifest and icons, the service worker and offline use, saving in IndexedDB (and moving old data in), two open tabs staying in step, the back button, plan editing, backup, accessibility (axe) and writes the screenshots to `shots/`.
 - **Deploy:** every push runs the tests in GitHub Actions; pushes to `main` deploy to GitHub Pages. The deploy stamps the commit id into `sw.js`, so installed apps get each new version.
 - **Icons:** `python3 tools/make-icons.py` redraws all icon sizes (any, maskable, Apple touch, favicons) from one design.
-- **Font:** Schibsted Grotesk, self-hosted, under the SIL Open Font License 1.1.
+- **Look:** the same design system as Quilt Tally: paper background, white groups, one mat green accent, the yellow ruler strip under a result, Instrument Sans.
+- **Font:** Instrument Sans, self-hosted, under the SIL Open Font License 1.1.

@@ -3,7 +3,9 @@
 const BUILD = '__BUILD__';
 const SHELL = 'dr-shell-' + BUILD;
 const FILES = ['./', 'index.html', 'plan.html', 'manifest.webmanifest', 'favicon.svg',
-  'fonts/schibsted-grotesk-latin.woff2',
+  'fonts/instrument-sans-regular.woff2',
+  'fonts/instrument-sans-medium.woff2',
+  'fonts/instrument-sans-semibold.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png',
   'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 

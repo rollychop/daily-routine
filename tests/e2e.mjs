@@ -55,7 +55,7 @@ function watch(page, errors) {
   ok(await page.evaluate(() => !!navigator.serviceWorker.controller), 'page controlled by service worker');
   const missing = await page.evaluate(async () => {
     const c = await caches.open('dr-shell-__BUILD__');
-    const files = ['./', 'index.html', 'plan.html', 'manifest.webmanifest', 'favicon.svg', 'fonts/schibsted-grotesk-latin.woff2', 'icons/icon-192.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
+    const files = ['./', 'index.html', 'plan.html', 'manifest.webmanifest', 'favicon.svg', 'fonts/instrument-sans-medium.woff2', 'icons/icon-192.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
     const out = []; for (const f of files) if (!(await c.match(f))) out.push(f); return out;
   });
   ok(missing.length === 0, 'offline cache holds every app file ' + missing.join(','));

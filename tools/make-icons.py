@@ -1,21 +1,26 @@
 """Draws the Daily routine app icons. Run: python3 tools/make-icons.py (needs Pillow).
 
-The mark is a "day ring": one day split into the routine's own colours
-(walk, food, apps, work, rest, sleep) around a yellow check, on the app's dark ink.
+The mark is a "day ring" in Quilt Tally's launcher style: Quilt Tally's mat green
+with its cutting-mat grid lines, the day's blocks as a ring (done in mint, now in
+ruler yellow, still to come in a darker green) around a paper-white check.
 """
 import os
 from PIL import Image, ImageDraw
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "icons")
-INK = (28, 24, 20)
-YEL = (255, 197, 49)
+INK = (36, 80, 63)        # Quilt Tally launcher background #24503F
+GRID = (47, 97, 80)       # mat lines #2F6150
+MINT = (159, 211, 186)    # #9FD3BA
+YEL = (246, 201, 69)      # ruler yellow #F6C945
+DIM = (61, 113, 93)
+PAPER = (245, 247, 244)   # #F5F7F4
 # (degrees of the ring, colour) clockwise from the top: a stylised day, not to scale
-SEGS = [(40, (76, 193, 124)),    # walk
-        (25, (242, 176, 42)),    # breakfast
-        (70, (236, 116, 176)),   # apps
-        (105, (90, 140, 240)),   # work shift
-        (30, (201, 183, 159)),   # wind down
-        (90, (154, 146, 214))]   # sleep
+SEGS = [(40, MINT),     # walk, done
+        (25, MINT),     # breakfast, done
+        (70, YEL),      # apps, now
+        (105, DIM),     # work shift
+        (30, DIM),      # wind down
+        (90, DIM)]      # sleep
 GAP = 9
 SS = 4
 
@@ -34,21 +39,39 @@ def mark(d, size, scale):
     p2 = (c - r * 0.10, c + r * 0.32)
     p3 = (c + r * 0.44, c - r * 0.30)
     for q in ((p1, p2), (p2, p3)):
-        d.line(q, fill=YEL, width=int(cw))
+        d.line(q, fill=PAPER, width=int(cw))
     for x, y in (p1, p2, p3):
-        d.ellipse((x - cw / 2, y - cw / 2, x + cw / 2, y + cw / 2), fill=YEL)
+        d.ellipse((x - cw / 2, y - cw / 2, x + cw / 2, y + cw / 2), fill=PAPER)
+
+
+def grid(d, x0, y0, x1, y1, size):
+    """Quilt Tally's cutting-mat lines: two each way, at 33/108 and 75/108 of the tile."""
+    w = max(1, round(size / 108))
+    for f in (33 / 108, 75 / 108):
+        x = x0 + (x1 - x0) * f
+        y = y0 + (y1 - y0) * f
+        d.rectangle((x, y0, x + w, y1), fill=GRID)
+        d.rectangle((x0, y, x1, y + w), fill=GRID)
 
 
 def render(size, kind):
     big = size * SS
     if kind in ("maskable", "full"):
         img = Image.new("RGBA", (big, big), INK + (255,))
-        mark(ImageDraw.Draw(img), big, 0.50 if kind == "maskable" else 0.60)
+        d = ImageDraw.Draw(img)
+        grid(d, 0, 0, big, big, big)
+        mark(d, big, 0.50 if kind == "maskable" else 0.60)
     else:  # "any": rounded square with a transparent margin
         img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
         m = big * 0.04
         d.rounded_rectangle((m, m, big - m, big - m), radius=big * 0.22, fill=INK + (255,))
+        if size > 64:
+            mask = Image.new("L", (big, big), 0)
+            ImageDraw.Draw(mask).rounded_rectangle((m, m, big - m, big - m), radius=big * 0.22, fill=255)
+            lines = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+            grid(ImageDraw.Draw(lines), m, m, big - m, big - m, big)
+            img.paste(lines, (0, 0), Image.composite(lines, Image.new("RGBA", (big, big)), mask).split()[3])
         mark(d, big, 0.62 if size > 64 else 0.70)
     img = img.resize((size, size), Image.LANCZOS)
     return img.convert("RGB") if kind == "full" else img
