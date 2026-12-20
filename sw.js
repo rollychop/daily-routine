@@ -32,12 +32,13 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return; // saving to restful-api.dev goes straight to the network
   e.respondWith((async () => {
     const c = await caches.open(SHELL);
-    const hit = await c.match(req, { ignoreSearch: true }) ||
-      (req.mode === 'navigate' ? await c.match('index.html') : null);
+    const hit = await c.match(req, { ignoreSearch: true });
     if (hit) return hit;
     try {
       return await fetch(req);
     } catch (err) {
+      // offline and not an app file: open the app itself for page loads
+      if (req.mode === 'navigate') { const app = await c.match('index.html'); if (app) return app; }
       return new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
     }
   })());

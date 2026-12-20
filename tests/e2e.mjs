@@ -79,8 +79,9 @@ function watch(page, errors) {
   await fr.locator('#tab-routine').waitFor({ timeout: 10000 });
   ok((await fr.locator('#v-routine').innerText()).length > 100, 'Plan tab opens offline');
   ok(!(await fr.locator('header.top').isVisible()), 'Plan tab hides its own header inside the app');
-  await page.goBack(); await page.waitForTimeout(300);
-  ok(!(await page.evaluate(() => document.body.classList.contains('plan'))), 'back button leaves the Plan tab');
+  await fr.locator('#tab-meals').click(); await fr.locator('#tab-shop').click(); await page.waitForTimeout(200);
+  await page.locator('#pback').click(); await page.waitForTimeout(400);
+  ok(!(await page.evaluate(() => document.body.classList.contains('plan'))), 'one tap on Daily log leaves Plan, even after switching Plan tabs');
   await page.locator('#tab-plan').click();
   await page.locator('#pback').click();
   await ctx.setOffline(false);
@@ -118,6 +119,7 @@ function watch(page, errors) {
   for (const v of axe.violations) console.log(`  axe ${v.impact}: ${v.id} (${v.nodes.length})`);
   ok(bad.length === 0, 'no serious accessibility problems in Settings');
   await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('#sheet.on'));
   const axe2 = await new AxeBuilder({ page }).analyze();
   for (const v of axe2.violations) console.log(`  axe day ${v.impact}: ${v.id} (${v.nodes.length}) ${v.nodes.slice(0, 2).map(n => n.target.join(' ')).join(', ')}`);
   ok(axe2.violations.filter(v => v.impact === 'critical').length === 0, 'no critical accessibility problems on Day');
