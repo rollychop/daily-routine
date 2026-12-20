@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Routine and meals app</title>
+<meta name="claude:search" content="A phone-first daily routine and meal planner that works like an app. Tabs at the bottom switch between today, the weekday and weekend timeline, a seven-day high-protein egg, pulse and chicken meal plan, a weekly shopping checklist and batch-cooking tips. Tapping a meal or a routine block opens a bottom sheet with the recipe, protein, rough cost and steps, and meals can be ticked off to fill a daily protein ring.">
+<meta name="theme-color" content="#ffc531">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16120d);
+--ink:light-dark(#1f1a14,#fbf1dc);
+--mut:light-dark(#6b5f52,#bfae95);
+--hero:light-dark(#ffc531,#2c2210);
+--heroink:light-dark(#1f1a14,#ffd25e);
+--deep:light-dark(#231c16,#0d0a06);
+--card:light-dark(#fff6dd,#231b11);
+--line:light-dark(#efe3c8,#3a2f20);
+--acc:#e2412b;
+--sleep:light-dark(#3d3758,#8a82b8);--move:#3c9a5f;--apps:#e2412b;--cook:light-dark(#d98e00,#f2b02a);--rest:light-dark(#b7a48f,#8f7d68);--job:#3b6fd8;--free:#1fa69a;
+--nav:light-dark(rgba(255,255,255,.94),rgba(22,18,13,.94));
+--sb:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:var(--hero)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;max-width:540px;margin-inline:auto;min-height:100dvh;padding-bottom:calc(84px + var(--sb))}
+body.lock{overflow:hidden}
+h1,h2,h3{margin:0;line-height:1.1;font-weight:800}
+h2{font-size:26px}
+h3{font-size:18px;font-weight:700}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.pad{padding-inline:max(18px,env(safe-area-inset-left,0px))}
+.mut{color:var(--mut)}.small{font-size:14px}
+header.top{background:var(--hero);color:var(--heroink);padding:calc(18px + env(safe-area-inset-top,0px)) 18px 22px}
+header.top .d{font-size:15px;font-weight:500;opacity:.85}
+header.top h1{font-size:clamp(34px,10vw,44px);margin-top:2px}
+.pill{display:inline-block;margin-top:10px;font-size:14px;font-weight:700;background:light-dark(#1f1a14,#ffd25e);color:light-dark(#ffc531,#1f1a14);border-radius:999px;padding:4px 12px}
+.view{display:none;padding-top:18px;animation:fade .25s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+section+section{margin-top:26px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;gap:12px}
+/* now card */
+.now{background:var(--deep);color:#fbf1dc;border-radius:22px;padding:18px;display:grid;gap:12px;border:0;text-align:left;width:100%}
+.now .k{font-size:14px;color:#cdbb9f}
+.now h2{font-size:28px}
+.prog{height:10px;border-radius:5px;background:rgba(255,255,255,.15);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);border-radius:5px}
+.now .row{display:flex;justify-content:space-between;font-size:14px;color:#cdbb9f}
+.nextup{display:flex;align-items:center;gap:10px;font-size:15px;border-top:1px solid rgba(255,255,255,.12);padding-top:12px}
+.dot{width:12px;height:12px;border-radius:4px;flex:none}
+/* protein ring */
+.pring{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;background:var(--card);border-radius:22px;padding:16px}
+.pring svg{width:120px;height:120px}
+.pring b{font-size:30px;font-weight:800;line-height:1;display:block}
+/* meal rows */
+.mlist{display:grid;gap:10px}
+.mrow{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:2px solid transparent;border-radius:18px;padding:12px;min-height:72px;transition:transform .12s}
+.mrow:active{transform:scale(.98)}
+.mrow.done{border-color:var(--move)}
+.mrow .ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--hero);color:var(--heroink)}
+.mrow .ic svg{width:26px;height:26px}
+.mrow .w{font-size:13px;color:var(--mut);font-weight:500}
+.mrow .n{font-weight:700;line-height:1.25;display:block}
+.mrow .g{font-size:22px;font-weight:800;color:var(--acc);text-align:right;line-height:1}
+.mrow .g small{display:block;font-size:12px;font-weight:500;color:var(--mut)}
+.mrow .tick{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--move);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:1px}
+/* segmented */
+.seg{display:flex;background:var(--card);border-radius:999px;padding:4px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:999px;background:transparent;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* timeline */
+.tl{position:relative;margin-top:16px;display:grid;gap:6px}
+.blk{display:grid;grid-template-columns:52px 6px minmax(0,1fr) 20px;gap:12px;align-items:stretch;width:100%;text-align:left;border:0;background:transparent;padding:0;min-height:52px}
+.blk .t{font-size:14px;font-weight:700;padding-top:10px;font-variant-numeric:tabular-nums}
+.blk .bar{border-radius:3px}
+.blk .c{background:var(--card);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;justify-content:center}
+.blk .c b{font-weight:700}
+.blk .c span{font-size:13px;color:var(--mut)}
+.blk.on .c{outline:3px solid var(--acc)}
+.blk .ch{align-self:center;color:var(--mut)}
+.badge{display:inline-block;font-size:12px;font-weight:700;background:var(--acc);color:#fff;border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:1px}
+.totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.totals div{background:var(--card);border-radius:16px;padding:12px}
+.totals b{display:block;font-size:24px;font-weight:800;line-height:1.1}
+.totals span{font-size:13px;color:var(--mut)}
+/* day chips */
+.chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 18px 6px;margin-inline:-18px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:start;min-width:64px;min-height:64px;border-radius:18px;border:2px solid var(--line);background:var(--bg);font-weight:700;display:grid;place-content:center;text-align:center;line-height:1.15}
+.chip small{display:block;font-size:12px;font-weight:500;color:var(--acc)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-pressed=true] small{color:var(--hero)}
+.big{font-size:40px;font-weight:800;line-height:1}
+.wbars{display:grid;gap:8px}
+.wb{display:grid;grid-template-columns:2.6em minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:15px;font-variant-numeric:tabular-nums;border:0;background:transparent;padding:4px 0;text-align:left;min-height:36px}
+.wb .tr{height:18px;background:var(--line);border-radius:6px;overflow:hidden}
+.wb .tr i{display:block;height:100%;background:var(--cook);border-radius:6px}
+.wb.ch .tr i{background:var(--acc)}
+.wb b{text-align:right}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+/* shopping */
+.shop{display:grid;gap:8px}
+.it{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:12px 14px;min-height:60px;cursor:pointer}
+.it input{position:absolute;opacity:0;width:1px;height:1px}
+.it .box{width:26px;height:26px;border-radius:8px;border:2px solid var(--mut);display:grid;place-items:center}
+.it input:checked+.box{background:var(--move);border-color:var(--move)}
+.it input:checked+.box::after{content:"";width:8px;height:14px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-2px)}
+.it input:focus-visible+.box{outline:3px solid var(--acc);outline-offset:2px}
+.it.got .nm{text-decoration:line-through;color:var(--mut)}
+.it .nm{font-weight:700;display:block}
+.it .q{font-size:13px;color:var(--mut)}
+.it .rs{font-weight:700;font-variant-numeric:tabular-nums}
+.sumbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.sumbar div{background:var(--hero);color:var(--heroink);border-radius:18px;padding:14px}
+.sumbar div+div{background:var(--deep);color:#fbf1dc}
+.sumbar b{display:block;font-size:28px;font-weight:800;line-height:1.1}
+.ghost{min-height:44px;border-radius:999px;border:2px solid var(--line);background:transparent;padding:0 16px;font-weight:700}
+/* tips */
+.tips{display:grid;gap:10px}
+.tip{background:var(--deep);color:#fbf1dc;border-radius:18px;padding:16px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px}
+.tip .no{width:40px;height:40px;border-radius:12px;background:var(--hero);color:#1f1a14;display:grid;place-items:center;font-weight:800;font-size:18px}
+.tip h3{color:#ffc531;margin-bottom:4px}
+.tip p{color:#e4d6bc;font-size:15px}
+.foot{padding:26px 18px 8px;font-size:13px;color:var(--mut)}
+/* bottom nav */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--nav);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:var(--sb)}
+nav.tabs div{max-width:540px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 8px;font-size:12px;font-weight:500;color:var(--mut);text-decoration:none;min-height:60px}
+nav.tabs a svg{width:24px;height:24px}
+nav.tabs a[aria-current=page]{color:var(--ink);font-weight:700}
+nav.tabs a[aria-current=page] svg{color:var(--acc)}
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(15,10,5,.5);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:540px;margin:0 auto;max-height:90dvh;display:flex;flex-direction:column;background:var(--bg);border-radius:26px 26px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s;visibility:hidden}
+.sheet.on{transform:translateY(0);visibility:visible;transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s}
+.sheet.drag{transition:none}
+.grab{padding:10px 18px 0;touch-action:none;cursor:grab}
+.grab .h{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.shead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.x{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--card);display:grid;place-items:center}
+.x svg{width:18px;height:18px}
+.sbody{overflow-y:auto;overscroll-behavior:contain;padding:6px 18px calc(18px + var(--sb))}
+.sart{height:150px;border-radius:20px;margin:12px 0 14px;overflow:hidden;background:var(--hero)}
+.sart svg{width:100%;height:100%;display:block}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.stats div{background:var(--card);border-radius:14px;padding:10px 12px}
+.stats b{display:block;font-size:22px;font-weight:800;line-height:1.1}
+.stats b.p{color:var(--acc)}
+.stats span{font-size:12px;color:var(--mut)}
+.ing{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 16px;padding:0;list-style:none}
+.ing li{background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px}
+.steps{margin:8px 0 16px;padding:0;list-style:none;counter-reset:s;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;counter-increment:s}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px}
+.note{background:var(--card);border-radius:14px;padding:12px 14px;font-size:15px;margin-bottom:16px}
+.note b{color:var(--acc)}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.btn{min-height:52px;border-radius:16px;border:0;font-weight:700;font-size:16px;background:var(--card)}
+.btn.pri{background:var(--acc);color:#fff}
+.btn.pri.done{background:var(--move)}
+.btn[disabled]{opacity:.4;cursor:default}
+.sh-k{font-size:14px;color:var(--mut);font-weight:500}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+<p class="d" id="hdate">Your day</p>
+<h1 id="hday">Today</h1>
+<span class="pill" id="hpill">Weekday</span>
+</header>
+
+<main>
+<div class="view pad" id="v-today">
+<section>
+<button class="now" id="nowcard" type="button"></button>
+</section>
+<section>
+<div class="sec-h"><h2>Protein today</h2></div>
+<div class="pring">
+<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="pr" cx="60" cy="60" r="50" fill="none" stroke="var(--acc)" stroke-width="14" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="0 400"/><text id="prt" x="60" y="66" text-anchor="middle" font-size="22" font-weight="800" fill="currentColor" font-family="Rubik,sans-serif">0%</text></svg>
+<div><b id="pg">0 g</b><p class="mut" id="pgt">Tap a meal, then mark it eaten.</p></div>
+</div>
+</section>
+<section>
+<div class="sec-h"><h2>Today's meals</h2><span class="mut small">Tap for recipe</span></div>
+<div class="mlist" id="tmeals"></div>
+</section>
+</div>
+
+<div class="view pad" id="v-routine">
+<div class="seg" role="group" aria-label="Which day"><button type="button" id="rWk" aria-pressed="true">Weekday</button><button type="button" id="rWe" aria-pressed="false">Weekend</button></div>
+<div class="totals" id="rtot"></div>
+<div class="tl" id="tl"></div>
+</div>
+
+<div class="view pad" id="v-meals">
+<div class="chips" id="chips" role="group" aria-label="Day of the week"></div>
+<section>
+<div class="sec-h" style="margin-top:14px"><div><span class="big" id="dtot">0 g</span> <span class="mut">protein</span></div><span class="mut small" id="dkind"></span></div>
+<div class="mlist" id="dmeals"></div>
+</section>
+<section>
+<div class="sec-h"><h2>The whole week</h2><span class="mut small" id="wavg"></span></div>
+<div class="wbars" id="wbars"></div>
+<div class="legend"><span><i style="background:var(--acc)"></i>Chicken day</span><span><i style="background:var(--cook)"></i>Eggs and vegetarian</span></div>
+</section>
+</div>
+
+<div class="view pad" id="v-shop">
+<div class="sumbar"><div><b id="stot">₹0</b><span class="small">rough weekly total</span></div><div><b id="sleft">₹0</b><span class="small">still to buy</span></div></div>
+<div class="shop" id="shop"></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px">
+<p class="small mut">Prices are rough estimates and vary by city.</p>
+<button class="ghost" type="button" id="sreset">Clear ticks</button>
+</div>
+</div>
+
+<div class="view pad" id="v-tips">
+<div class="sec-h"><h2>Batch-cook on Sunday</h2></div>
+<p class="mut" style="margin-bottom:14px">These make the 10:00 to 11:30 slot enough for lunch and a packed dinner.</p>
+<div class="tips" id="tips"></div>
+</div>
+</main>
+
+<p class="foot">A plan, not medical or diet advice. Protein and prices are rough estimates. Ticks are saved only on this device.</p>
+
+<nav class="tabs" aria-label="Sections"><div id="tabs"></div></nav>
+
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="stitle" tabindex="-1">
+<div class="grab" id="grab"><div class="h"></div>
+<div class="shead"><div><p class="sh-k" id="skind"></p><h2 id="stitle"></h2></div><button class="x" id="sx" type="button" aria-label="Close"><svg viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+</div>
+<div class="sbody" id="sbody"></div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const C={sleep:'var(--sleep)',move:'var(--move)',apps:'var(--apps)',cook:'var(--cook)',rest:'var(--rest)',job:'var(--job)',free:'var(--free)'};
+const CN={sleep:'Sleep',move:'Move',apps:'Your apps',cook:'Cook and eat',rest:'Rest',job:'Work',free:'Free time'};
+const plans={
+wk:[
+['6:00','6:30','move','Walk outside','Same start every day, office day too',['Shoes by the door the night before.','Sunlight early helps you wake up and sleep on time.','On rainy days, walk the stairs or do 15 minutes at home.']],
+['6:30','7:00','cook','Breakfast','See today’s meal',['Eggs are already boiled from the batch.','Eat before you open the laptop.']],
+['7:00','10:00','apps','Your apps','Best focus time, phone in another room',['Pick one task the night before so you start at 7:00 sharp.','Two blocks of 85 minutes with a 10-minute break.','Once or twice a week, take this block to a coworking space if one is open early.']],
+['10:00','11:30','cook','Cook lunch, pack dinner','One cooking slot covers both meals',['Start with what takes longest: dal or rice in the cooker.','Use the Sunday masala base.','Pack half for dinner before you eat.']],
+['11:30','12:30','rest','Lunch, rest, get ready','',['Eat away from the desk.','Ten minutes lying down, not scrolling.']],
+['12:30','21:00','job','Work shift','Snack around 5, and a 10-minute walk',['Keep roasted chana or peanuts at the desk for the 5 pm snack.','Take a 10-minute walk in one break.','Office day: keep the 6:00 walk and shorten the app block for travel.']],
+['21:00','23:00','rest','Light dinner, wind down','No coding after work',['Reheat the packed dinner.','Pick tomorrow morning’s app task, then close the laptop.','Screens off around 22:30.']],
+['23:00','6:00','sleep','Sleep','7 hours',['Same bedtime on weekends too.','Phone charging outside the bed.']]],
+we:[
+['6:00','7:00','move','Long walk or run','Keep the same wake time',['A longer route or a park.','Good time for a call with family.']],
+['7:00','7:45','cook','Breakfast','',['Paratha or chilla, a slower breakfast.']],
+['7:45','10:45','apps','Your apps, block 1','A cafe or coworking spot works well',['Bigger work fits here: a new screen, a release, store listing.']],
+['10:45','13:00','cook','Shop or batch-cook','Saturday shopping, Sunday batch-cook',['Saturday: the weekly list, about ₹1,300.','Sunday: pulses, masala base, boiled eggs, soak moong.']],
+['13:00','14:00','rest','Lunch and rest','',['Chicken lunch on Sunday.']],
+['14:00','17:00','apps','Your apps, block 2','',['Finish what you started in the morning.','Write down the first task for Monday at 7:00.']],
+['17:00','23:00','free','Half day off','Outside, people, no app work',['Meet friends, go out, rest.','No app work, so Monday starts fresh.']],
+['23:00','6:00','sleep','Sleep','7 hours',['Same bedtime as weekdays.']]]};
+const R={
+bhurji:['3-egg bhurji and 2 roti',['3 eggs','1 onion','1 tomato','1 green chilli','turmeric','2 roti'],['Fry chopped onion and chilli in 1 tsp oil until soft.','Add tomato, turmeric and salt, cook 2 minutes.','Pour in the beaten eggs and stir on low heat until just set.','Eat with 2 roti.'],15,30,'Add 50 g crumbled paneer for about 9 g more protein.'],
+rajma:['Rajma chawal and curd',['60 g dry rajma','masala base','1 plate rice','1 bowl curd'],['Use Sunday’s cooked rajma, or soak overnight and pressure-cook 6 to 7 whistles.','Add 2 spoons of masala base and simmer 10 minutes, mashing a few beans.','Serve with rice and curd.'],20,30,'Kabuli chana works the same way.'],
+chanamilk:['Roasted chana and a glass of milk',['40 g roasted chana','250 ml milk'],['Keep a jar of roasted chana at your desk.','Have it with warm milk in the shift break.'],2,20,'Add a banana on busy days.'],
+soyacurry:['Soya chunk curry and 2 roti',['50 g dry soya chunks','masala base','2 roti'],['Soak chunks 10 minutes in hot salted water, then squeeze dry.','Fry 2 spoons of masala base, add soya and a cup of water.','Simmer 8 to 10 minutes until thick.','Eat with 2 roti.'],20,22,'Add a handful of peas or capsicum.'],
+oats:['Oats in milk and 2 boiled eggs',['50 g oats','250 ml milk','2 eggs'],['Take 2 eggs from the boiled batch.','Cook oats in milk 3 to 4 minutes.','Add a little jaggery or a sliced banana.'],10,35,'Stir in a spoon of peanut butter for about 4 g more.'],
+chicken:['Chicken curry and 2 roti',['150 g boneless chicken','curd marinade','masala base','2 roti'],['Marinate the night before in curd, salt, chilli and turmeric.','Fry 2 spoons of masala base, add chicken, cook on high 5 minutes.','Cover and cook 12 to 15 minutes until cooked through.','Eat with 2 roti.'],25,60,'Curry cut with bone is cheaper; take about 250 g.'],
+peanut:['Peanut chaat',['30 g roasted peanuts','onion and tomato','lemon','chaat masala'],['Chop onion and tomato.','Mix with peanuts, lemon and chaat masala.'],5,8,'Add boiled chana if you have some left.'],
+moongdal:['Moong dal, rice and 2 boiled eggs',['50 g moong dal','1 plate rice','2 eggs','jeera and garlic'],['Pressure-cook dal with turmeric and salt, 3 whistles.','Make a tadka of jeera and garlic in 1 tsp oil.','Top with 2 halved boiled eggs and eat with rice.'],20,30,'Pack half the dal for dinner tomorrow.'],
+sprouteggs:['Sprout chaat and 2 boiled eggs',['40 g whole moong, sprouted','onion, tomato, cucumber','lemon','2 eggs'],['Steam sprouts 5 minutes so they are softer.','Toss with chopped veg, lemon, salt and chaat masala.','Eat with 2 boiled eggs.'],10,22,'Add a spoon of curd on top.'],
+kalachana:['Kala chana curry, rice and curd',['60 g dry kala chana','masala base','1 plate rice','1 bowl curd'],['Use Sunday’s chana, or soak overnight and pressure-cook 7 whistles.','Simmer with 2 spoons of masala base for 10 minutes.','Serve with rice and curd.'],20,25,'Leftover chana makes tomorrow’s chaat.'],
+soyabhurji:['Soya bhurji and 2 roti',['50 g dry soya chunks','onion and capsicum','2 roti'],['Soak and squeeze the soya, then chop finely.','Fry onion and capsicum, add soya and spices.','Cook 5 minutes until dry. Eat with roti.'],20,22,'Fill a roti roll with it for a packed dinner.'],
+eggparatha:['Egg paratha and curd',['2 eggs','dough for 2 parathas','1 bowl curd'],['Roll a paratha and cook one side on the tawa.','Pour beaten, salted egg on top, flip and cook.','Repeat and eat with curd.'],20,25,'Add chopped onion and coriander to the egg.'],
+paneerbhurji:['Paneer bhurji and 2 roti',['100 g paneer','onion, tomato, capsicum','2 roti'],['Fry onion, tomato and capsicum with spices.','Crumble in paneer and cook only 3 minutes so it stays soft.','Eat with roti.'],15,55,'Half paneer, half crumbled egg costs less.'],
+masoor:['Masoor dal, rice and a 2-egg omelette',['50 g masoor dal','1 plate rice','2 eggs'],['Cook masoor dal with tomato and turmeric, 2 whistles.','Make a 2-egg omelette.','Eat with rice.'],20,28,'Masoor cooks fastest of all dals.'],
+omelette:['3-egg omelette and 2 slices of bread',['3 eggs','onion and capsicum','2 slices bread'],['Beat eggs with salt, chopped onion and capsicum.','Cook on a medium pan, fold.','Toast the bread on the same pan.'],10,30,'Brown bread or 2 roti work too.'],
+chickenrice:['Chicken curry, rice and curd',['150 g boneless chicken','masala base','1 plate rice','1 bowl curd'],['Marinate the night before.','Fry masala base, add chicken, cook 5 minutes on high.','Cover and cook 12 to 15 minutes.','Serve with rice and curd.'],25,65,'Cook 300 g and keep half for Sunday.'],
+sprout:['Sprout chaat',['40 g whole moong, sprouted','onion and tomato','lemon'],['Steam sprouts 5 minutes.','Toss with veg, lemon and salt.'],5,6,'Pack it in a box for the shift break.'],
+khichdi:['Moong dal khichdi and curd',['50 g moong dal','40 g rice','1 bowl curd'],['Wash dal and rice together.','Pressure-cook with turmeric, salt and 3 cups water, 3 whistles.','Add a jeera tadka and eat with curd.'],20,22,'Add peas or carrots to the cooker.'],
+chilla:['Besan chilla and 2 boiled eggs',['50 g besan','onion, chilli, coriander','2 eggs'],['Whisk besan, water and salt to a pouring batter, add onion and chilli.','Spread thin on a hot tawa, cook both sides.','Eat with 2 boiled eggs.'],15,22,'Grate 30 g paneer into the batter for more protein.'],
+chole:['Chole, rice and curd',['60 g dry kabuli chana','masala base','1 plate rice','1 bowl curd'],['Use Sunday’s chana, or soak overnight and cook 6 whistles.','Simmer with masala base and a little tea water for colour.','Serve with rice and curd.'],20,28,'Freeze extra portions for next week.'],
+eggcurry:['Egg curry and 2 roti',['3 boiled eggs','masala base','2 roti'],['Peel the eggs and score them lightly.','Fry masala base, add water, simmer 5 minutes.','Add eggs and simmer 5 more minutes.'],15,30,'Add a boiled potato to stretch it.'],
+paneerparatha:['Paneer paratha and curd',['75 g paneer, grated','dough','green chilli, coriander','1 bowl curd'],['Mix paneer with salt, chilli and coriander.','Stuff into dough, roll gently.','Cook on the tawa with a little oil, eat with curd.'],25,45,'Half paneer, half mashed soya also works.'],
+pulao:['Chicken pulao and raita',['150 g chicken','1 cup rice, soaked','onion, whole spices','curd for raita'],['Fry onion with whole spices, add marinated chicken, cook 5 minutes.','Add soaked rice and 2 cups water.','Pressure-cook 2 whistles or cook covered 15 minutes.','Serve with cucumber raita.'],35,65,'A good Sunday lunch to share.'],
+chana:['Roasted chana',['40 g roasted chana'],['Eat from the jar in the shift break.'],1,8,'Mix with peanuts for crunch.'],
+peanutmilk:['Peanuts and a glass of milk',['30 g roasted peanuts','250 ml milk'],['Keep peanuts at the desk.','Have a glass of milk with them.'],2,18,'A banana makes it more filling.'],
+toordal:['Toor dal and 2 roti',['50 g toor dal','2 roti'],['Pressure-cook dal, 3 whistles.','Tadka of jeera, garlic and red chilli.','Eat with 2 roti, keep it light.'],20,15,'Add spinach for a palak dal.']};
+const week=[
+[0,[['bhurji',24],['rajma',24],['chanamilk',16],['soyacurry',32]]],
+[1,[['oats',26],['chicken',39],['peanut',8],['moongdal',28]]],
+[0,[['sprouteggs',21],['kalachana',23],['peanutmilk',16],['soyabhurji',32]]],
+[0,[['eggparatha',22],['paneerbhurji',24],['chanamilk',16],['masoor',28]]],
+[1,[['omelette',24],['chickenrice',44],['sprout',9],['khichdi',23]]],
+[0,[['chilla',23],['chole',23],['peanutmilk',16],['eggcurry',24]]],
+[1,[['paneerparatha',27],['pulao',42],['chana',8],['toordal',18]]]];
+const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const slot=['Breakfast','Lunch','Snack','Dinner'];
+const slotT=[['6:30','7:00'],['11:30','12:00'],['around 5 pm',''],['after 9 pm','']];
+const icons=[
+'<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 19h18M8 19a5 5 0 0 1 10 0M13 6v3M6 10l2 2M20 10l-2 2"/></svg>',
+'<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="13" cy="13" r="4.5"/><path d="M13 2v3M13 21v3M2 13h3M21 13h3M5 5l2 2M19 19l2 2M5 21l2-2M19 7l2-2"/></svg>',
+'<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 10h13v6a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5zM18 12h2a2.5 2.5 0 0 1 0 5h-2M9 3v3M13 3v3"/></svg>',
+'<svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 15A8 8 0 1 1 11 5a6.5 6.5 0 0 0 9 10z"/></svg>'];
+const m=s=>{const[a,b]=s.split(':');return +a*60+ +b};
+const dur=x=>{let d=m(x[1])-m(x[0]);if(d<=0)d+=1440;return d};
+const hrs=n=>{const h=Math.floor(n/60),r=n%60;return !h?r+'m':r?h+'h '+r+'m':h+'h'};
+const sum=(p,c)=>p.filter(x=>x[2]===c).reduce((t,x)=>t+dur(x),0);
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let now=new Date();
+const dIdx=()=>(now.getDay()+6)%7;
+const nowM=()=>now.getHours()*60+now.getMinutes();
+const dkey=()=>'rm-eaten-'+now.getFullYear()+'-'+(now.getMonth()+1)+'-'+now.getDate();
+const isWe=()=>dIdx()>=5;
+const inBlock=x=>{const s=m(x[0]);let e=m(x[1]),n=nowM();if(e<=s){e+=1440;if(n<s)n+=1440}return n>=s&&n<e};
+const elapsed=x=>{const s=m(x[0]);let n=nowM();if(n<s)n+=1440;return n-s};
+const tot=d=>week[d][1].reduce((t,x)=>t+x[1],0);
+let eaten=store.get(dkey(),[]);
+
+/* header */
+function head(){
+$('hday').textContent=days[dIdx()];
+$('hdate').textContent=now.toLocaleDateString('en-IN',{day:'numeric',month:'long'})+' · '+now.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+$('hpill').textContent=(isWe()?'Weekend':'Weekday')+(week[dIdx()][0]?' · chicken day':'');
+}
+
+/* today */
+function today(){
+const p=plans[isWe()?'we':'wk'];
+const i=p.findIndex(inBlock),b=p[i],nx=p[(i+1)%p.length];
+const left=dur(b)-elapsed(b);
+$('nowcard').dataset.b=(isWe()?'we':'wk')+':'+i;
+$('nowcard').innerHTML=`<span class="k">Now, ${b[0]} to ${b[1]}</span><h2>${b[3]}</h2>${b[4]?`<span class="k">${b[4]}</span>`:''}<span class="prog"><i style="width:${(elapsed(b)/dur(b)*100).toFixed(1)}%"></i></span><span class="row"><span>${hrs(left)} left</span><span>Tap for details</span></span><span class="nextup"><span class="dot" style="background:${C[nx[2]]}"></span>Next at ${nx[0]}: ${nx[3]}</span>`;
+$('tmeals').innerHTML=rows(dIdx(),true);
+ring();
+}
+function rows(d,mark){
+return week[d][1].map((x,j)=>{const done=mark&&eaten.includes(j);return `<button class="mrow${done?' done':''}" type="button" data-m="${d}:${j}"><span class="ic">${icons[j]}</span><span><span class="w">${slot[j]} · ${slotT[j][0]}${done?'<span class="tick">Eaten</span>':''}</span><span class="n">${R[x[0]][0]}</span></span><span class="g">${x[1]} g<small>protein</small></span></button>`}).join('');
+}
+function ring(){
+const d=dIdx(),t=tot(d),g=week[d][1].reduce((s,x,j)=>s+(eaten.includes(j)?x[1]:0),0);
+const c=2*Math.PI*50,f=g/t;
+$('pr').setAttribute('stroke-dasharray',(f*c).toFixed(1)+' '+c.toFixed(1));
+$('prt').textContent=Math.round(f*100)+'%';
+$('pg').textContent=g+' of '+t+' g';
+$('pgt').textContent=g?(g>=t?'All four meals done today.':(t-g)+' g to go in '+(4-eaten.length)+' meal'+(4-eaten.length===1?'':'s')+'.'):'Tap a meal, then mark it eaten.';
+}
+
+/* routine */
+let rp=isWe()?'we':'wk';
+function routine(){
+const p=plans[rp],live=(rp==='we')===isWe();
+$('rWk').setAttribute('aria-pressed',rp==='wk');$('rWe').setAttribute('aria-pressed',rp==='we');
+const ap=sum(p,'apps');
+$('rtot').innerHTML=[[hrs(ap),'on your apps'],[hrs(sum(p,'sleep')),'of sleep'],[rp==='wk'?hrs(sum(p,'job')):hrs(sum(p,'free')),rp==='wk'?'work shift':'free time']].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
+$('tl').innerHTML=p.map((x,i)=>{const on=live&&inBlock(x),h=Math.max(52,Math.min(150,dur(x)/3.2));return `<button class="blk${on?' on':''}" type="button" data-b="${rp}:${i}" style="min-height:${h}px"><span class="t">${x[0]}</span><span class="bar" style="background:${C[x[2]]}"></span><span class="c"><b>${x[3]}${on?'<span class="badge">Now</span>':''}</b><span>${hrs(dur(x))}${x[4]?' · '+x[4]:''}</span></span><span class="ch">›</span></button>`}).join('');
+}
+$('rWk').onclick=()=>{rp='wk';routine()};$('rWe').onclick=()=>{rp='we';routine()};
+
+/* meals */
+let sel=dIdx();
+function meals(){
+$('chips').innerHTML=week.map((d,i)=>`<button class="chip" type="button" id="chip${i}" aria-pressed="${i===sel}">${days[i].slice(0,3)}${i===dIdx()?'<small>today</small>':d[0]?'<small>chicken</small>':''}</button>`).join('');
+$('dtot').textContent=tot(sel)+' g';
+$('dkind').textContent=days[sel]+(week[sel][0]?', chicken day':', eggs and veg');
+$('dmeals').innerHTML=rows(sel,sel===dIdx());
+const mx=Math.max(...week.map((_,i)=>tot(i)));
+$('wbars').innerHTML=week.map((d,i)=>`<button class="wb${d[0]?' ch':''}" type="button" data-day="${i}"><span>${days[i].slice(0,3)}</span><span class="tr"><i style="width:${(tot(i)/mx*100).toFixed(1)}%"></i></span><b>${tot(i)} g</b></button>`).join('');
+$('wavg').textContent='About '+Math.round(week.reduce((t,_,i)=>t+tot(i),0)/7)+' g a day';
+}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;sel=+b.id.slice(4);meals();b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})});
+$('wbars').addEventListener('click',e=>{const b=e.target.closest('.wb');if(!b)return;sel=+b.dataset.day;meals();$('chips').scrollIntoView({block:'start',behavior:'smooth'})});
+
+/* shop */
+const shop=[
+['Milk','about 4 L, curd, glasses, oats',230],['Vegetables','onion, tomato, peas, greens, lemon',250],['Eggs','2 dozen, the week uses 21',170],['Chicken, boneless','about 450 g for 3 meals',160],['Atta and rice','1 kg each',110],['Paneer','200 g',90],['Pulses','rajma, chana, moong, dal, 500 g',75],['Oil and spices','top-up',60],['Bread','1 small loaf',45],['Peanuts and roasted chana','about 250 g together',40],['Soya chunks','100 g',25],['Oats and besan','small packs',20]];
+let got=store.get('rm-shop',[]);
+function shopv(){
+const t=shop.reduce((s,x)=>s+x[2],0),l=shop.reduce((s,x,i)=>s+(got.includes(i)?0:x[2]),0);
+$('stot').textContent='₹'+t.toLocaleString('en-IN');$('sleft').textContent='₹'+l.toLocaleString('en-IN');
+$('shop').innerHTML=shop.map((x,i)=>`<label class="it${got.includes(i)?' got':''}"><input type="checkbox" id="s${i}" ${got.includes(i)?'checked':''}><span class="box"></span><span><span class="nm">${x[0]}</span><span class="q">${x[1]}</span></span><span class="rs">₹${x[2]}</span></label>`).join('');
+}
+$('shop').addEventListener('change',e=>{const i=+e.target.id.slice(1);got=e.target.checked?[...got,i]:got.filter(x=>x!==i);store.set('rm-shop',got);shopv();$('s'+i).focus()});
+$('sreset').onclick=()=>{got=[];store.set('rm-shop',got);shopv()};
+
+/* tips */
+const tips=[
+['Pressure-cook pulses once','On Sunday, cook rajma and chana together. Keep 3 days in the fridge and freeze the rest in portions.'],
+['One masala base for the week','Fry a big batch of onion, tomato, ginger and garlic. A spoonful starts rajma, chole, soya or egg curry in minutes.'],
+['Boil 8 eggs at a time','Keep them in the shell in the fridge for breakfasts, dal and quick snacks.'],
+['Set curd every night','Warm 500 ml milk, add a spoon of curd, leave it overnight. Cheaper than buying cups.'],
+['Soya in 10 minutes','Soak chunks in hot salted water, squeeze them dry, then add to the masala base.'],
+['Sprouts on autopilot','Soak whole moong on Friday night, drain on Saturday, and it has sprouted by Sunday.'],
+['Marinate chicken the night before','Curd, salt, chilli and turmeric, so it cooks in the 10:00 slot.'],
+['Cook once, eat twice','Whatever you cook at 10:00, pack half for dinner so the evening is only reheating.']];
+$('tips').innerHTML=tips.map((t,i)=>`<div class="tip"><span class="no">${i+1}</span><div><h3>${t[0]}</h3><p>${t[1]}</p></div></div>`).join('');
+
+/* meal art: a plate drawn from the dish */
+function art(key,j){
+const egg=/egg|bhurji|omelette|oats|chilla/.test(key+R[key][0].toLowerCase());
+const meat=/chicken|pulao/.test(key);
+const fill=meat?'#c4552d':/soya/.test(key)?'#a8682f':/paneer/.test(key)?'#f3ead2':/rajma/.test(key)?'#8d2f25':/chana|chole/.test(key)?'#b07a3c':/dal|khichdi/.test(key)?'#e6a92a':/sprout/.test(key)?'#8cbf4f':/peanut/.test(key)?'#c58b4c':'#e6a92a';
+let s=`<svg viewBox="0 0 360 150" preserveAspectRatio="xMidYMid slice"><rect width="360" height="150" fill="var(--hero)"/><circle cx="300" cy="22" r="60" fill="#fff" opacity=".18"/>`;
+s+=`<ellipse cx="180" cy="128" rx="120" ry="14" fill="#000" opacity=".12"/><ellipse cx="180" cy="104" rx="118" ry="36" fill="#f4f1ea"/><ellipse cx="180" cy="100" rx="96" ry="26" fill="#e9e4d8"/>`;
+if(j===2){s+=`<rect x="226" y="50" width="44" height="54" rx="8" fill="#fbfbf8"/><rect x="226" y="62" width="44" height="42" rx="6" fill="#f2efe6"/><path d="M270 64h8a10 10 0 0 1 0 20h-8" fill="none" stroke="#fbfbf8" stroke-width="6"/>`}
+s+=`<ellipse cx="${j===2?150:200}" cy="96" rx="52" ry="18" fill="${fill}"/><ellipse cx="${j===2?140:190}" cy="90" rx="30" ry="7" fill="#fff" opacity=".22"/>`;
+if(egg)s+=`<ellipse cx="118" cy="98" rx="24" ry="12" fill="#fffdf6"/><circle cx="118" cy="97" r="7" fill="#f6b51e"/>`;
+if(/roti|paratha|bread|chilla/.test(R[key][0].toLowerCase()))s+=`<ellipse cx="96" cy="74" rx="38" ry="14" fill="#d9a35b"/><ellipse cx="102" cy="68" rx="38" ry="14" fill="#e6b672"/><circle cx="92" cy="66" r="3" fill="#b9813f"/><circle cx="112" cy="70" r="2.5" fill="#b9813f"/>`;
+if(/rice|chawal|pulao|khichdi/.test(R[key][0].toLowerCase()))s+=`<ellipse cx="250" cy="90" rx="30" ry="12" fill="#fffef8"/><ellipse cx="244" cy="86" rx="14" ry="4" fill="#fff"/>`;
+if(/curd|raita/.test(R[key][0].toLowerCase()))s+=`<ellipse cx="296" cy="102" rx="26" ry="10" fill="#fbfbf8" stroke="#ddd6c6" stroke-width="2"/>`;
+return s+'</svg>';
+}
+
+/* sheet */
+const sh=$('sheet'),scrim=$('scrim');let lastFocus=null,cur=null;
+function open(html,kind,title){
+if(!sh.classList.contains('on'))lastFocus=document.activeElement;
+$('skind').textContent=kind;$('stitle').textContent=title;$('sbody').innerHTML=html;$('sbody').scrollTop=0;
+sh.style.transform='';sh.classList.add('on');scrim.classList.add('on');document.body.classList.add('lock');
+setTimeout(()=>sh.focus(),50);
+}
+function close(){sh.classList.remove('on');scrim.classList.remove('on');document.body.classList.remove('lock');sh.style.transform='';cur=null;if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+function mealSheet(d,j){
+cur={t:'m',d,j};
+const [key,g]=week[d][1][j],r=R[key],today=d===dIdx(),done=today&&eaten.includes(j);
+const html=`<div class="sart">${art(key,j)}</div>
+<div class="stats"><div><b class="p">${g} g</b><span>protein, about</span></div><div><b>₹${r[4]}</b><span>rough cost</span></div><div><b>${r[3]} min</b><span>with batch prep</span></div></div>
+<h3>You need</h3><ul class="ing">${r[1].map(x=>`<li>${x}</li>`).join('')}</ul>
+<h3>Steps</h3><ol class="steps">${r[2].map(x=>`<li><span>${x}</span></li>`).join('')}</ol>
+<p class="note"><b>Tip:</b> ${r[5]}</p>
+<div class="acts">${today?`<button class="btn pri${done?' done':''}" type="button" id="eat">${done?'Eaten ✓':'Mark as eaten'}</button>`:`<button class="btn" type="button" id="prev">Previous meal</button>`}<button class="btn" type="button" id="next">Next meal</button></div>`;
+open(html,days[d]+' · '+slot[j]+' · '+slotT[j][0],r[0]);
+if(today)$('eat').onclick=()=>{eaten=eaten.includes(j)?eaten.filter(x=>x!==j):[...eaten,j];store.set(dkey(),eaten);today_refresh();mealSheet(d,j)};
+else $('prev').onclick=()=>{let nd=d,nj=j-1;if(nj<0){nj=3;nd=(d+6)%7}mealSheet(nd,nj)};
+$('next').onclick=()=>{let nd=d,nj=j+1;if(nj>3){nj=0;nd=(d+1)%7}mealSheet(nd,nj)};
+}
+function blockSheet(pk,i){
+cur={t:'b',pk,i};
+const x=plans[pk][i],live=(pk==='we')===isWe()&&inBlock(x);
+const html=`<div class="stats"><div><b>${x[0]}</b><span>starts</span></div><div><b>${x[1]}</b><span>ends</span></div><div><b>${hrs(dur(x))}</b><span>${live?hrs(dur(x)-elapsed(x))+' left':'long'}</span></div></div>
+<p class="note" style="border-left:6px solid ${C[x[2]]}">${CN[x[2]]}${x[4]?' · '+x[4]:''}</p>
+<h3>How to make it work</h3><ol class="steps">${x[5].map(t=>`<li><span>${t}</span></li>`).join('')}</ol>
+${x[2]==='cook'||x[2]==='rest'&&/dinner|Lunch/.test(x[3])?`<button class="btn pri" type="button" id="seem" style="width:100%">See today’s meals</button>`:''}`;
+open(html,(pk==='wk'?'Weekday':'Weekend')+(live?' · happening now':''),x[3]);
+const b=$('seem');if(b)b.onclick=()=>{close();location.hash='today'};
+}
+$('sx').onclick=close;scrim.onclick=close;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sh.classList.contains('on'))close()});
+/* drag to close */
+{let y0=null,dy=0;const g=$('grab');
+g.addEventListener('pointerdown',e=>{if(e.target.closest('.x'))return;y0=e.clientY;dy=0;sh.classList.add('drag');g.setPointerCapture(e.pointerId)});
+g.addEventListener('pointermove',e=>{if(y0===null)return;dy=Math.max(0,e.clientY-y0);sh.style.transform=`translateY(${dy}px)`});
+const end=()=>{if(y0===null)return;sh.classList.remove('drag');y0=null;if(dy>90)close();else sh.style.transform='';dy=0};
+g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);}
+
+document.addEventListener('click',e=>{
+const mr=e.target.closest('.mrow');if(mr){const[d,j]=mr.dataset.m.split(':').map(Number);mealSheet(d,j);return}
+const bl=e.target.closest('.blk,.now');if(bl){const[pk,i]=bl.dataset.b.split(':');blockSheet(pk,+i)}
+});
+
+/* tabs */
+const T=[['today','Today','<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>'],['routine','Routine','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'],['meals','Meals','<path d="M3 11h18a9 9 0 0 1-18 0zM8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5"/>'],['shop','Shopping','<path d="M5 8h14l-1.2 12H6.2zM9 8V6a3 3 0 0 1 6 0v2"/>'],['tips','Tips','<path d="M4 13h16v2a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6zM2 13h20M9 9c0-2 2-2 2-4M14 9c0-2 2-2 2-4"/>']];
+$('tabs').innerHTML=T.map(t=>`<a href="#${t[0]}" id="tab-${t[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg>${t[1]}</a>`).join('');
+function route(){
+const v=(location.hash||'#today').slice(1),ok=T.some(t=>t[0]===v)?v:'today';
+T.forEach(t=>{$('v-'+t[0]).classList.toggle('on',t[0]===ok);const a=$('tab-'+t[0]);if(t[0]===ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+if(sh.classList.contains('on'))close();
+window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+
+function today_refresh(){today();meals()}
+function tick(){const was=dIdx();now=new Date();if(dIdx()!==was){eaten=store.get(dkey(),[]);sel=dIdx()}head();today();routine();meals()}
+head();today();routine();meals();shopv();route();
+setInterval(tick,60000);
+}
+</script>
+</body>
+</html>

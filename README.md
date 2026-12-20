@@ -2,6 +2,8 @@
 
 A one-page daily routine tracker. Tick off your weekday or weekend routine, mark meals eaten with their protein, log water, sleep, energy and a note, and see every day on a month calendar with streaks and weekday patterns.
 
+The **Plan** tab opens the full routine and meals plan (`plan.html`): weekday and weekend timeline, seven-day high-protein meals, shopping list and batch-cooking tips.
+
 Live page: https://rollychop.github.io/daily-routine/
 
 ## Saving
